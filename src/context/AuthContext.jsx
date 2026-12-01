@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem('estateflow_user');
@@ -36,10 +38,19 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, []);
 
+  const setAuthSession = (newToken, userData) => {
+    queryClient.clear();
+    setToken(newToken);
+    setUser(userData);
+    localStorage.setItem('estateflow_token', newToken);
+    localStorage.setItem('estateflow_user', JSON.stringify(userData));
+  };
+
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
     if (res.data.success) {
       const { token: newToken, user: userData } = res.data;
+      queryClient.clear();
       setToken(newToken);
       setUser(userData);
       localStorage.setItem('estateflow_token', newToken);
@@ -50,6 +61,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    queryClient.clear();
     setUser(null);
     setToken(null);
     localStorage.removeItem('estateflow_token');
@@ -109,6 +121,7 @@ export const AuthProvider = ({ children }) => {
         token,
         loading,
         login,
+        setAuthSession,
         logout,
         refreshUser,
         hasPermission,

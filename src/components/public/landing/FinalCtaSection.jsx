@@ -75,7 +75,7 @@ export const FinalCtaSection = () => {
             <CheckCircle2 className="w-4 h-4 text-[#D6B46A]" /> Multi-Page & Multi-Form Support
           </span>
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#D6B46A]" /> End-to-End Real Estate CRM
+            <CheckCircle2 className="w-4 h-4 text-[#D6B46A]" /> End-to-End Real Estate Automation
           </span>
         </div>
       </div>

@@ -2,10 +2,9 @@ import axios from 'axios';
 import { message } from 'antd';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
-  
-  // baseURL: import.meta.env.VITE_API_URL || 'http://3.25.141.103:5000/api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api',
 
+  // baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
@@ -32,13 +31,24 @@ api.interceptors.response.use(
     const data = error.response?.data;
 
     if (status === 401) {
-      // Token expired or invalid
-      const currentPath = window.location.pathname;
-      if (!currentPath.includes('/login') && !currentPath.includes('/setup')) {
-        localStorage.removeItem('estateflow_token');
-        localStorage.removeItem('estateflow_user');
-        message.warning('Session expired. Please sign in again.');
-        window.location.href = '/login';
+      const requestUrl = error.config?.url || '';
+      const isMetaEndpoint = requestUrl.includes('/meta/');
+      const errMsg = String(data?.message || '');
+      const isCrmAuthError =
+        errMsg.includes('Authentication required') ||
+        errMsg.includes('Account not found') ||
+        errMsg.includes('sign in again');
+
+      // Only log out of CRM when the CRM JWT session itself is invalid/expired,
+      // not when a third-party Meta Graph API user token needs reauthorization.
+      if (!isMetaEndpoint || isCrmAuthError) {
+        const currentPath = window.location.pathname;
+        if (!currentPath.includes('/login') && !currentPath.includes('/setup')) {
+          localStorage.removeItem('estateflow_token');
+          localStorage.removeItem('estateflow_user');
+          message.warning('Session expired. Please sign in again.');
+          window.location.href = '/login';
+        }
       }
     } else if (status === 403 && data?.message?.includes('deactivated')) {
       localStorage.removeItem('estateflow_token');

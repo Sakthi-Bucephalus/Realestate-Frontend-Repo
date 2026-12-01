@@ -14,8 +14,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        // target: 'http://3.25.141.103:5000',
-                target: 'http://localhost:5000',
+        // target: 'http://localhost:5000',
+                target: 'https://api.levoralead.in',
 
         changeOrigin: true, 
         secure: false,

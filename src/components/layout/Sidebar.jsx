@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import levoraIcon from '../../assets/levoralead-icon.png';
 import {
   LayoutDashboard,
   Users2,
@@ -140,29 +141,51 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
       >
         {/* Brand Header */}
         <div>
-          <div className="h-16 flex items-center justify-between px-4 border-b border-[#E8E2D5] bg-[#FCF8EF]">
+          <div
+            className={`h-16 flex items-center justify-between border-b border-[#E8E2D5] bg-white ${
+              collapsed && !mobileOpen ? 'px-2.5' : 'px-4'
+            }`}
+          >
             {/* Desktop Full or Mobile Open Logo */}
             {(!collapsed || mobileOpen) && (
-              <div className="flex items-center space-x-2.5 overflow-hidden">
-                <div className="w-9 h-9 rounded-lg bg-[#B88A2E] flex items-center justify-center text-white shadow-gold-sm font-extrabold text-lg flex-shrink-0">
-                  EF
+              <NavLink
+                to="/dashboard"
+                onClick={handleNavClick}
+                className="flex items-center space-x-2.5 overflow-hidden select-none"
+                title="LevoraLead"
+              >
+                <div className="w-9 h-9 rounded-xl bg-[#0F172A] border border-[#DEC07A]/40 p-1.5 flex items-center justify-center shadow-sm flex-shrink-0">
+                  <img
+                    src={levoraIcon}
+                    alt="LevoraLead"
+                    className="w-full h-full object-contain"
+                  />
                 </div>
                 <div className="leading-tight truncate">
-                  <span className="font-extrabold tracking-tight text-[#8C671D] text-base block truncate">
-                    ESTATEFLOW
+                  <span className="font-extrabold tracking-tight text-[17px] block truncate">
+                    <span className="text-[#1E293B]">Levora</span>
+                    <span className="text-[#B88A2E]">Lead</span>
                   </span>
-                  <span className="text-[10px] text-[#737373] tracking-widest uppercase block font-semibold truncate">
-                    Enterprise Real Estate
+                  <span className="text-[9.5px] text-[#737373] tracking-[0.14em] uppercase block font-bold truncate">
+                    Automation
                   </span>
                 </div>
-              </div>
+              </NavLink>
             )}
 
-            {/* Desktop Collapsed Logo */}
+            {/* Desktop Collapsed Logo (L-Arrow Emblem) */}
             {collapsed && !mobileOpen && (
-              <div className="mx-auto w-10 h-10 rounded-lg bg-[#B88A2E] flex items-center justify-center text-white font-extrabold text-lg shadow-gold-sm">
-                EF
-              </div>
+              <NavLink
+                to="/dashboard"
+                className="w-9 h-9 rounded-xl bg-[#0F172A] border border-[#DEC07A]/40 p-1.5 flex items-center justify-center shadow-sm flex-shrink-0 select-none"
+                title="LevoraLead"
+              >
+                <img
+                  src={levoraIcon}
+                  alt="LevoraLead"
+                  className="w-full h-full object-contain"
+                />
+              </NavLink>
             )}
 
             {/* Desktop Collapse Toggle Button */}

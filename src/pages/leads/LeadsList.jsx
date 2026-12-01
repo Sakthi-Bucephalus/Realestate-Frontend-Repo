@@ -103,13 +103,14 @@ export const LeadsList = () => {
     return () => clearTimeout(handler);
   }, [search]);
 
-  // 1. Fetch Meta Connection status for header badge
+  // 1. Fetch Meta Connection status for header badge (scoped per organization)
   const { data: metaConnectionData } = useQuery({
-    queryKey: ['meta-connection-pill'],
+    queryKey: ['meta-connection-pill', user?.organizationId],
     queryFn: async () => {
       const res = await api.get('/meta/connection');
       return res.data.data;
     },
+    enabled: !!user?.organizationId,
     staleTime: 60000,
   });
 

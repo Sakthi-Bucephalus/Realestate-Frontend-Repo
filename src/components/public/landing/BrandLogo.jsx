@@ -1,5 +1,6 @@
 import React from 'react';
 import logoImg from '../../../assets/levoralead-logo.png';
+import iconImg from '../../../assets/levoralead-icon.png';
 
 export const BrandLogo = ({
   size = 'md',
@@ -20,6 +21,46 @@ export const BrandLogo = ({
 
   const selectedSize = imgClassName || sizeClasses[size] || sizeClasses.md;
 
+  // On white / light surfaces, the pale-gold raster wordmark fades out;
+  // render the extracted gold emblem on a deep navy badge + high-contrast LevoraLead wordmark.
+  if (!light) {
+    const iconBoxSizes = {
+      sm: 'w-8 h-8 rounded-lg p-1.5',
+      md: 'w-10 h-10 rounded-xl p-1.5',
+      navbar: 'w-11 h-11 rounded-xl p-2',
+      lg: 'w-12 h-12 rounded-xl p-2',
+      xl: 'w-14 h-14 rounded-2xl p-2.5',
+    };
+    const textSizes = {
+      sm: 'text-base',
+      md: 'text-xl',
+      navbar: 'text-2xl',
+      lg: 'text-2xl',
+      xl: 'text-3xl',
+    };
+
+    return (
+      <div className={`inline-flex items-center gap-2.5 group select-none ${className}`}>
+        <div
+          className={`${iconBoxSizes[size] || iconBoxSizes.md} bg-[#0F172A] border border-[#DEC07A]/40 shadow-sm flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-[1.03]`}
+        >
+          <img src={iconImg} alt="LevoraLead" className="w-full h-full object-contain" />
+        </div>
+        <div className="text-left leading-none">
+          <span className={`font-extrabold tracking-tight ${textSizes[size] || textSizes.md}`}>
+            <span className="text-[#1E293B]">Levora</span>
+            <span className="text-[#B88A2E]">Lead</span>
+          </span>
+          {showTagline && (
+            <span className="block text-[9.5px] font-bold tracking-[0.14em] uppercase text-[#64748B] mt-1">
+              Real Estate Lead OS
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`flex items-center gap-2 group select-none ${className}`}>
       <img
@@ -27,17 +68,11 @@ export const BrandLogo = ({
         alt="LevoraLead"
         className={`${selectedSize} w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]`}
         style={{
-          filter: light
-            ? 'brightness(1.08) contrast(1.05) drop-shadow(0 2px 10px rgba(214, 180, 106, 0.35))'
-            : 'drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12))',
+          filter: 'brightness(1.08) contrast(1.05) drop-shadow(0 2px 10px rgba(214, 180, 106, 0.35))',
         }}
       />
       {showTagline && (
-        <span
-          className={`text-[9.5px] font-bold tracking-wider uppercase hidden xl:inline-block border-l pl-2.5 ${
-            light ? 'border-white/20 text-[#A7B0C0]' : 'border-[#E5E0D5] text-[#667085]'
-          }`}
-        >
+        <span className="text-[9.5px] font-bold tracking-wider uppercase hidden xl:inline-block border-l pl-2.5 border-white/20 text-[#A7B0C0]">
           Real Estate Lead OS
         </span>
       )}

@@ -16,6 +16,7 @@ import { DataDeletionPage } from './pages/public/DataDeletionPage';
 
 // Pages
 import { Login } from './pages/auth/Login';
+import { Register } from './pages/auth/Register';
 import { BootstrapSetup } from './pages/auth/BootstrapSetup';
 import { Dashboard } from './pages/dashboard/Dashboard';
 import { LeadsList } from './pages/leads/LeadsList';
@@ -29,6 +30,52 @@ import { EmployeesList } from './pages/employees/EmployeesList';
 import { ReportsPage } from './pages/reports/ReportsPage';
 import { NotificationsPage } from './pages/notifications/NotificationsPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
+
+// Super Admin Imports
+import { useSuperAdminAuth } from './context/SuperAdminAuthContext';
+import { SuperAdminLayout } from './components/superadmin/SuperAdminLayout';
+import { SuperAdminLogin } from './pages/superadmin/auth/SuperAdminLogin';
+import { SuperAdminRegister } from './pages/superadmin/auth/SuperAdminRegister';
+import { SuperAdminVerifyOtp } from './pages/superadmin/auth/SuperAdminVerifyOtp';
+import { SuperAdminForgotPassword } from './pages/superadmin/auth/SuperAdminForgotPassword';
+import { SuperAdminResetPassword } from './pages/superadmin/auth/SuperAdminResetPassword';
+import { SuperAdminDashboard } from './pages/superadmin/dashboard/SuperAdminDashboard';
+import { OwnersList } from './pages/superadmin/owners/OwnersList';
+import { OwnerDetail360 } from './pages/superadmin/owners/OwnerDetail360';
+import { SubscriptionsList } from './pages/superadmin/subscriptions/SubscriptionsList';
+import { ManualPaymentsList } from './pages/superadmin/payments/ManualPaymentsList';
+import { FeatureManagementPage } from './pages/superadmin/features/FeatureManagementPage';
+import { MetaMonitoringPage } from './pages/superadmin/meta/MetaMonitoringPage';
+import { RevenueAnalyticsPage } from './pages/superadmin/revenue/RevenueAnalyticsPage';
+import { ReportsPage as SuperAdminReportsPage } from './pages/superadmin/reports/ReportsPage';
+import { ActivityLogsPage } from './pages/superadmin/audit/ActivityLogsPage';
+import { SupportTicketsPage } from './pages/superadmin/tickets/SupportTicketsPage';
+
+// Super Admin Route Guard
+const SuperAdminProtectedRoute = ({ children }) => {
+  const { isAuthenticated, loading } = useSuperAdminAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#D6B46A] to-[#B88A2E] animate-pulse flex items-center justify-center text-white font-extrabold text-sm shadow-md shadow-amber-500/20">
+            SA
+          </div>
+          <span className="text-xs font-bold text-amber-800 uppercase tracking-widest">
+            Authenticating Super Admin...
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/superadmin/login" replace />;
+  }
+
+  return children;
+};
 
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
@@ -102,6 +149,7 @@ export const App = () => {
 
       {/* Public Auth Routes */}
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       <Route path="/setup" element={<BootstrapSetup />} />
 
       {/* Protected App Routes */}
@@ -237,6 +285,37 @@ export const App = () => {
             </ModuleGuard>
           }
         />
+      </Route>
+
+      {/* Super Admin Public Auth Routes */}
+      <Route path="/superadmin/login" element={<SuperAdminLogin />} />
+      <Route path="/superadmin/register" element={<SuperAdminRegister />} />
+      <Route path="/superadmin/verify-email" element={<SuperAdminVerifyOtp />} />
+      <Route path="/superadmin/verify-otp" element={<SuperAdminVerifyOtp />} />
+      <Route path="/superadmin/forgot-password" element={<SuperAdminForgotPassword />} />
+      <Route path="/superadmin/reset-password" element={<SuperAdminResetPassword />} />
+
+      {/* Super Admin Protected Console Routes */}
+      <Route
+        path="/superadmin"
+        element={
+          <SuperAdminProtectedRoute>
+            <SuperAdminLayout />
+          </SuperAdminProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="/superadmin/dashboard" replace />} />
+        <Route path="dashboard" element={<SuperAdminDashboard />} />
+        <Route path="owners" element={<OwnersList />} />
+        <Route path="owners/:id" element={<OwnerDetail360 />} />
+        <Route path="subscriptions" element={<SubscriptionsList />} />
+        <Route path="payments" element={<ManualPaymentsList />} />
+        <Route path="features" element={<FeatureManagementPage />} />
+        <Route path="meta" element={<MetaMonitoringPage />} />
+        <Route path="revenue" element={<RevenueAnalyticsPage />} />
+        <Route path="reports" element={<SuperAdminReportsPage />} />
+        <Route path="audit-logs" element={<ActivityLogsPage />} />
+        <Route path="tickets" element={<SupportTicketsPage />} />
       </Route>
 
       {/* Fallback 404 - Redirects to Landing Page */}

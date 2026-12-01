@@ -5,6 +5,7 @@ import { Bell, Menu, Shield, LogOut, CheckCircle, Building2 } from 'lucide-react
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import levoraIcon from '../../assets/levoralead-icon.png';
 
 const formatRoleLabel = (role) => {
   const map = {
@@ -148,8 +149,12 @@ export const Navbar = ({ setMobileOpen }) => {
         </button>
 
         <div className="flex items-center space-x-2 overflow-hidden">
-          <div className="md:hidden w-7 h-7 rounded-md bg-[#B88A2E] flex items-center justify-center text-white font-extrabold text-xs flex-shrink-0">
-            EF
+          <div className="md:hidden w-8 h-8 rounded-lg bg-[#0F172A] border border-[#DEC07A]/40 p-1 flex items-center justify-center flex-shrink-0">
+            <img
+              src={levoraIcon}
+              alt="LevoraLead"
+              className="w-full h-full object-contain"
+            />
           </div>
           <div className="truncate">
             <h2 className="text-xs sm:text-sm font-bold text-[#262626] m-0 truncate">

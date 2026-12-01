@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -8,6 +8,7 @@ import {
   Tag,
   Alert,
   Modal,
+  Popconfirm,
   Spin,
   message,
   Tooltip,
@@ -22,43 +23,45 @@ import {
   AlertTriangle,
   RefreshCw,
   LogOut,
-  ExternalLink,
   ShieldCheck,
-  Radio,
-  FileText,
-  Sliders,
-  HelpCircle,
-  Copy,
-  Check,
   ArrowRight,
-  Sparkles,
   Zap,
 } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
 export const ConnectMetaPage = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { user } = useAuth();
 
   const [syncFormId, setSyncFormId] = useState('');
   const [syncLimit, setSyncLimit] = useState(50);
-  const [copiedKey, setCopiedKey] = useState('');
   const [callbackProcessing, setCallbackProcessing] = useState(false);
+  const [oauthError, setOauthError] = useState('');
+  const [callbackWarnings, setCallbackWarnings] = useState([]);
+  const processedCodeRef = useRef(null);
 
-  // 1. Fetch Connection Status
+  // 1. Fetch Connection Status (scoped per organization/owner)
   const { data: connectionData, isLoading, refetch: refetchConnection } = useQuery({
-    queryKey: ['meta-connection-full'],
+    queryKey: ['meta-connection-full', user?.organizationId],
     queryFn: async () => {
       const res = await api.get('/meta/connection');
       return res.data.data;
     },
+    enabled: !!user?.organizationId,
   });
 
   const connection = connectionData || {};
   const isConnected = connection.status === 'CONNECTED';
-  const isNeedsReauth = connection.status === 'NEEDS_REAUTHORIZATION' || connection.status === 'EXPIRED';
+  const isNeedsReauth =
+    connection.status === 'NEEDS_REAUTHORIZATION' ||
+    connection.status === 'EXPIRED' ||
+    connection.status === 'ERROR';
+  const hasConnectionRecord = isConnected || isNeedsReauth;
+  const canManageMeta = connection.canManageMeta !== false;
 
   // 2. Handle incoming OAuth callback query params (?code=...&state=...)
   useEffect(() => {
@@ -67,11 +70,15 @@ export const ConnectMetaPage = () => {
     const error = searchParams.get('error_description') || searchParams.get('error');
 
     if (error) {
+      setOauthError(`Meta authorization error: ${error}`);
       message.error(`Meta authorization error: ${error}`);
+      navigate('/connect-meta', { replace: true });
       return;
     }
 
-    if (code && !callbackProcessing) {
+    if (code && processedCodeRef.current !== code) {
+      processedCodeRef.current = code;
+      setOauthError('');
       setCallbackProcessing(true);
       api.post('/meta/connect/callback', {
         code,
@@ -79,25 +86,41 @@ export const ConnectMetaPage = () => {
         redirectUri: window.location.origin + '/connect-meta/callback',
       })
         .then((res) => {
-          message.success(res.data.message || 'Meta account connected successfully!');
-          queryClient.invalidateQueries(['meta-connection-full']);
-          queryClient.invalidateQueries(['meta-connection-pill']);
+          const warnings = Array.isArray(res.data?.warnings) ? res.data.warnings : [];
+          setCallbackWarnings(warnings);
+          if (warnings.length > 0) {
+            message.warning(warnings[0]);
+          } else {
+            message.success(res.data.message || 'Meta account connected successfully!');
+          }
+          queryClient.invalidateQueries({ queryKey: ['meta-connection-full'] });
+          queryClient.invalidateQueries({ queryKey: ['meta-connection-pill'] });
           // Clean up URL search params
           navigate('/connect-meta', { replace: true });
         })
         .catch((err) => {
-          message.error(err.response?.data?.message || 'Failed to complete Meta authentication callback');
+          const errMsg = err.response?.data?.message || 'Failed to complete Meta authentication callback';
+          setOauthError(errMsg);
+          message.error(errMsg);
+          navigate('/connect-meta', { replace: true });
         })
         .finally(() => {
           setCallbackProcessing(false);
         });
     }
-  }, [searchParams]);
+  }, [searchParams, navigate, queryClient]);
 
   // 3. Initiate Meta OAuth Flow
-  const handleInitiateOAuth = async () => {
+  const handleInitiateOAuth = async (authType = 'rerequest', includeBusinessManagement = false) => {
     try {
-      const res = await api.get('/meta/connect/url');
+      setOauthError('');
+      const res = await api.get('/meta/connect/url', {
+        params: {
+          frontendOrigin: window.location.origin,
+          authType,
+          ...(includeBusinessManagement ? { includeBusinessManagement: 'true' } : {}),
+        },
+      });
       if (res.data?.authUrl) {
         window.location.href = res.data.authUrl;
       }
@@ -123,11 +146,17 @@ export const ConnectMetaPage = () => {
   // 5. Refresh Pages and Lead Forms
   const refreshMutation = useMutation({
     mutationFn: () => api.get('/meta/pages'),
-    onSuccess: () => {
+    onSuccess: (res) => {
       message.success('Pages and forms refreshed from Facebook Graph API');
+      if (Array.isArray(res.data?.warnings) && res.data.warnings.length > 0) {
+        message.warning(res.data.warnings[0]);
+      }
       refetchConnection();
     },
-    onError: (err) => message.error(err.response?.data?.message || 'Refresh failed'),
+    onError: (err) => {
+      message.error(err.response?.data?.message || 'Refresh failed');
+      refetchConnection();
+    },
   });
 
   // 6. Subscribe specific Page to Webhook
@@ -152,14 +181,32 @@ export const ConnectMetaPage = () => {
 
   // 8. Manual Sync / Lead Reconciliation
   const syncMutation = useMutation({
-    mutationFn: ({ formId, limit }) => api.post('/meta/sync', { formId, limit }),
+    mutationFn: ({ formId, pageId, limit }) => api.post('/meta/sync', { formId, pageId, limit }),
     onSuccess: (res) => {
       message.success(res.data.message || 'Leads synchronized from Meta');
-      queryClient.invalidateQueries(['leads']);
-      queryClient.invalidateQueries(['leads-summary-stats']);
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-summary-stats'] });
       refetchConnection();
     },
-    onError: (err) => message.error(err.response?.data?.message || 'Sync failed'),
+    onError: (err) => {
+      message.error(err.response?.data?.message || 'Sync failed');
+      refetchConnection();
+    },
+  });
+
+  // 8b. Sync All Selected Forms
+  const syncAllMutation = useMutation({
+    mutationFn: (limit) => api.post('/meta/sync-all', { limit }),
+    onSuccess: (res) => {
+      message.success(res.data.message || 'All forms synchronized from Meta');
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-summary-stats'] });
+      refetchConnection();
+    },
+    onError: (err) => {
+      message.error(err.response?.data?.message || 'Bulk sync failed');
+      refetchConnection();
+    },
   });
 
   // 9. Disconnect
@@ -167,8 +214,9 @@ export const ConnectMetaPage = () => {
     mutationFn: () => api.post('/meta/disconnect'),
     onSuccess: () => {
       message.success('Meta account disconnected');
+      setSyncFormId('');
       refetchConnection();
-      queryClient.invalidateQueries(['meta-connection-pill']);
+      queryClient.invalidateQueries({ queryKey: ['meta-connection-pill'] });
     },
     onError: (err) => message.error(err.response?.data?.message || 'Disconnect failed'),
   });
@@ -193,15 +241,9 @@ export const ConnectMetaPage = () => {
     updateResourcesMutation.mutate(updated);
   };
 
-  const handleCopy = (text, key) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    message.success('Copied to clipboard');
-    setTimeout(() => setCopiedKey(''), 2000);
-  };
-
-  const webhookPublicUrl = `${window.location.origin}/api/meta/webhook`;
-  const defaultVerifyToken = 'estateflow_meta_webhook_verify_token_secure_2026';
+  const selectedPageForSync = (connection.selectedPages || []).find((p) =>
+    (p.forms || []).some((f) => f.formId === syncFormId)
+  );
 
   if (isLoading || callbackProcessing) {
     return (
@@ -231,6 +273,28 @@ export const ConnectMetaPage = () => {
           </div>
         }
       />
+
+      {oauthError && (
+        <Alert
+          message="Meta Connection Error"
+          description={oauthError}
+          type="error"
+          showIcon
+          closable
+          onClose={() => setOauthError('')}
+        />
+      )}
+
+      {callbackWarnings.length > 0 && (
+        <Alert
+          message="Connection Notice"
+          description={callbackWarnings.join(' ')}
+          type="warning"
+          showIcon
+          closable
+          onClose={() => setCallbackWarnings([])}
+        />
+      )}
 
       {/* Main Connection Status Card */}
       <div className="bg-white rounded-xl border border-[#E8E2D5] p-5 sm:p-6 shadow-card space-y-5">
@@ -267,7 +331,11 @@ export const ConnectMetaPage = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {isConnected ? (
+            {!canManageMeta ? (
+              <Tag color="gold" className="text-xs font-semibold m-0">
+                Read-Only Workspace Status
+              </Tag>
+            ) : isConnected ? (
               <>
                 <Button
                   onClick={() => healthMutation.mutate()}
@@ -287,19 +355,51 @@ export const ConnectMetaPage = () => {
                   Refresh Pages
                 </Button>
 
-                <Button
-                  danger
-                  onClick={() => disconnectMutation.mutate()}
-                  loading={disconnectMutation.isPending}
-                  icon={<LogOut size={14} />}
-                  className="text-xs font-semibold"
+                <Popconfirm
+                  title="Disconnect Facebook Account?"
+                  description="Only your workspace's Facebook connection will be disconnected. Existing leads remain preserved."
+                  onConfirm={() => disconnectMutation.mutate()}
+                  okText="Disconnect"
+                  okButtonProps={{ danger: true }}
                 >
-                  Disconnect
-                </Button>
+                  <Button
+                    danger
+                    loading={disconnectMutation.isPending}
+                    icon={<LogOut size={14} />}
+                    className="text-xs font-semibold"
+                  >
+                    Disconnect
+                  </Button>
+                </Popconfirm>
+              </>
+            ) : isNeedsReauth ? (
+              <>
+                <button
+                  onClick={() => handleInitiateOAuth('rerequest')}
+                  className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all"
+                >
+                  <RefreshCw size={14} /> Reconnect Facebook Account
+                </button>
+                <Popconfirm
+                  title="Disconnect Facebook Account?"
+                  description="Only your workspace's Facebook connection will be disconnected. Existing leads remain preserved."
+                  onConfirm={() => disconnectMutation.mutate()}
+                  okText="Disconnect"
+                  okButtonProps={{ danger: true }}
+                >
+                  <Button
+                    danger
+                    loading={disconnectMutation.isPending}
+                    icon={<LogOut size={14} />}
+                    className="text-xs font-semibold"
+                  >
+                    Disconnect
+                  </Button>
+                </Popconfirm>
               </>
             ) : (
               <button
-                onClick={handleInitiateOAuth}
+                onClick={() => handleInitiateOAuth('rerequest')}
                 className="px-5 py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm transition-all"
               >
                 <Share2 size={16} /> Connect Facebook Account
@@ -309,56 +409,72 @@ export const ConnectMetaPage = () => {
         </div>
 
         {/* Connected Account Overview Details */}
-        {isConnected ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-[#FCF8EF] p-4 rounded-xl border border-[#F5EBD3] text-xs">
-            <div>
-              <span className="text-[#737373] font-semibold block">Connected Account:</span>
-              <span className="font-extrabold text-[#262626] text-sm">
-                {connection.facebookUserName}
-              </span>
-              <span className="text-[11px] text-gray-500 block">ID: {connection.facebookUserId}</span>
-            </div>
+        {hasConnectionRecord ? (
+          <div className="space-y-3">
+            {isNeedsReauth && (
+              <Alert
+                message="Facebook Reauthorization Required"
+                description={connection.healthDetails || 'Your Facebook access token has expired or was revoked. Click "Reconnect Facebook Account" above to restore Page access and lead syncing.'}
+                type="warning"
+                showIcon
+              />
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-[#FCF8EF] p-4 rounded-xl border border-[#F5EBD3] text-xs">
+              <div>
+                <span className="text-[#737373] font-semibold block">Connected Account:</span>
+                <span className="font-extrabold text-[#262626] text-sm">
+                  {connection.facebookUserName}
+                </span>
+                <span className="text-[11px] text-gray-500 block">ID: {connection.facebookUserId}</span>
+              </div>
 
-            <div>
-              <span className="text-[#737373] font-semibold block">Connection Health:</span>
-              <span className="font-bold text-emerald-700 flex items-center gap-1 mt-0.5">
-                <CheckCircle2 size={14} /> {connection.healthStatus || 'HEALTHY'}
-              </span>
-              <span className="text-[10px] text-gray-500 block truncate">
-                {connection.healthDetails || 'Verified'}
-              </span>
-            </div>
+              <div>
+                <span className="text-[#737373] font-semibold block">Connection Health:</span>
+                <span className={`font-bold flex items-center gap-1 mt-0.5 ${isConnected ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {isConnected ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+                  {connection.healthStatus || (isConnected ? 'HEALTHY' : 'NEEDS_REAUTHORIZATION')}
+                </span>
+                <span className="text-[10px] text-gray-500 block truncate">
+                  {connection.healthDetails || 'Verified'}
+                </span>
+              </div>
 
-            <div>
-              <span className="text-[#737373] font-semibold block">Last Synchronization:</span>
-              <span className="font-bold text-[#262626]">
-                {connection.lastSyncAt ? new Date(connection.lastSyncAt).toLocaleString() : 'Awaiting webhooks'}
-              </span>
-              <span className="text-[10px] text-emerald-700 block truncate">
-                {connection.lastSyncMessage || 'Real-time webhook enabled'}
-              </span>
-            </div>
+              <div>
+                <span className="text-[#737373] font-semibold block">Last Synchronization:</span>
+                <span className="font-bold text-[#262626]">
+                  {connection.lastSyncAt ? new Date(connection.lastSyncAt).toLocaleString() : 'Awaiting webhooks'}
+                </span>
+                <span className="text-[10px] text-emerald-700 block truncate">
+                  {connection.lastSyncMessage || 'Real-time webhook enabled'}
+                </span>
+              </div>
 
-            <div>
-              <span className="text-[#737373] font-semibold block">Total Leads Imported:</span>
-              <span className="font-extrabold text-[#8C671D] text-base">
-                {(connection.totalLeadsImported || 0).toLocaleString()}
-              </span>
-              <span className="text-[10px] text-gray-500 block">Graph API: {connection.metaGraphVersion || 'v21.0'}</span>
+              <div>
+                <span className="text-[#737373] font-semibold block">Total Leads Imported:</span>
+                <span className="font-extrabold text-[#8C671D] text-base">
+                  {Math.max(connection.totalLeadsImported || 0, connection.crmMetaLeadsCount || 0).toLocaleString()}
+                </span>
+                <span className="text-[10px] text-gray-500 block">
+                  {typeof connection.crmMetaLeadsCount === 'number' ? `In CRM: ${connection.crmMetaLeadsCount} • ` : ''}
+                  Webhook: {connection.webhookSubscriptionStatus || 'NOT_SUBSCRIBED'} • Graph {connection.metaGraphVersion || 'v21.0'}
+                </span>
+              </div>
             </div>
           </div>
         ) : (
-          <Alert
-            message="No Meta account connected"
-            description="Click 'Connect Facebook Account' above to authorize EstateFlow via Facebook Login for Business. Once authorized, you can select which Facebook Pages and Lead Forms to synchronize."
-            type="info"
-            showIcon
-          />
+          <div className="space-y-2">
+            <Alert
+              message="No Meta account connected"
+              description={`Click 'Connect Facebook Account' above to link a Facebook account to your CRM workspace (${user?.email || 'current account'}). Make sure you are signed into the respective Facebook account in this browser before authorizing.`}
+              type="info"
+              showIcon
+            />
+          </div>
         )}
       </div>
 
       {/* Pages and Lead Forms Configuration Card */}
-      {isConnected && (
+      {hasConnectionRecord && (
         <div className="bg-white rounded-xl border border-[#E8E2D5] p-5 sm:p-6 shadow-card space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E8E2D5]">
             <div>
@@ -375,8 +491,90 @@ export const ConnectMetaPage = () => {
           </div>
 
           {(connection.selectedPages || []).length === 0 ? (
-            <div className="text-center py-8 text-xs text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
-              No Facebook Pages found for your account. Please ensure your Facebook account has admin access to at least one Facebook Page with Lead Ads.
+            <div className="py-6 px-4 text-xs text-gray-700 bg-amber-50/50 rounded-lg border border-amber-200 space-y-4">
+              <div className="text-center space-y-1">
+                <p className="m-0 font-bold text-sm text-[#262626]">
+                  No Facebook Pages detected for {connection.facebookUserName || 'this Facebook account'}
+                </p>
+                <p className="m-0 text-gray-600">
+                  {connection.healthDetails && connection.healthDetails !== 'Operational and verified via Facebook Login'
+                    ? connection.healthDetails
+                    : 'Your Facebook OAuth login succeeded, but Meta returned 0 manageable Pages for this account.'}
+                </p>
+              </div>
+
+              {/* Specific Diagnostics Returned by Backend */}
+              {Array.isArray(connection.diagnostics?.issues) && connection.diagnostics.issues.length > 0 ? (
+                <div className="space-y-2 max-w-3xl mx-auto text-left">
+                  {connection.diagnostics.issues.map((issue, idx) => (
+                    <Alert
+                      key={issue.code || idx}
+                      type={issue.severity === 'error' ? 'error' : 'warning'}
+                      showIcon
+                      message={<span className="font-bold text-xs">{issue.title}</span>}
+                      description={
+                        <div className="text-xs space-y-1">
+                          <p className="m-0">{issue.description}</p>
+                          {issue.action && (
+                            <p className="m-0 font-semibold text-[#8C671D]">Fix: {issue.action}</p>
+                          )}
+                        </div>
+                      }
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="max-w-3xl mx-auto text-left bg-white p-3.5 rounded-lg border border-gray-200 space-y-1.5">
+                  <span className="font-bold text-gray-800 block">Why this happens &amp; how to fix it:</span>
+                  <ul className="list-disc pl-4 m-0 space-y-1 text-gray-600">
+                    <li>
+                      <strong>Page selection skipped during Facebook Login:</strong> Click <em>Reconnect &amp; Grant Page Permissions</em> and choose <em>Opt in to all current and future Pages</em> (or select your Pages explicitly).
+                    </li>
+                    <li>
+                      <strong>Meta App Mode / Tester Role:</strong> If your Meta App is in Development Mode or does not have Approved Advanced Access (App Review) in Live Mode, any second Facebook account must be added under <code>developers.facebook.com &rarr; App Roles &rarr; Testers</code> (and accepted in Facebook), otherwise Meta returns 0 Pages.
+                    </li>
+                    <li>
+                      <strong>Page Role / Business Portfolio Access:</strong> Ensure <strong>{connection.facebookUserName}</strong> has direct <em>Full Control (Facebook access)</em> on a Facebook Page, not just Ads Manager access.
+                    </li>
+                  </ul>
+                </div>
+              )}
+
+              {canManageMeta && (
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <Button
+                    size="small"
+                    icon={<ShieldCheck size={13} />}
+                    loading={healthMutation.isPending}
+                    onClick={() => healthMutation.mutate()}
+                  >
+                    Run Diagnostics
+                  </Button>
+                  <Button
+                    size="small"
+                    icon={<RefreshCw size={13} />}
+                    loading={refreshMutation.isPending}
+                    onClick={() => refreshMutation.mutate()}
+                  >
+                    Refresh Pages
+                  </Button>
+                  <Button
+                    size="small"
+                    type="primary"
+                    onClick={() => handleInitiateOAuth('rerequest', false)}
+                    className="bg-[#1877F2]"
+                  >
+                    Reconnect &amp; Grant Page Permissions
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => handleInitiateOAuth('rerequest', true)}
+                    className="border-[#1877F2] text-[#1877F2] font-semibold"
+                  >
+                    Reconnect with Business Portfolio Scope
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-4">
@@ -404,7 +602,7 @@ export const ConnectMetaPage = () => {
                         <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-300 flex items-center gap-1">
                           <CheckCircle2 size={12} /> Webhook Subscribed
                         </span>
-                      ) : (
+                      ) : canManageMeta ? (
                         <Button
                           size="small"
                           onClick={() => subscribePageMutation.mutate(page.pageId)}
@@ -413,12 +611,17 @@ export const ConnectMetaPage = () => {
                         >
                           Subscribe Webhook
                         </Button>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-gray-500">
+                          {page.webhookSubscriptionStatus || 'NOT_SUBSCRIBED'}
+                        </span>
                       )}
 
                       <div className="flex items-center gap-2 pl-2 border-l border-gray-200">
                         <span className="text-xs text-gray-600 font-medium">Track Page:</span>
                         <Switch
                           checked={page.isSelected}
+                          disabled={!canManageMeta}
                           onChange={(checked) => handleTogglePage(page.pageId, checked)}
                           className={page.isSelected ? 'bg-[#B88A2E]' : 'bg-gray-300'}
                         />
@@ -457,6 +660,7 @@ export const ConnectMetaPage = () => {
                               <Switch
                                 size="small"
                                 checked={form.isSelected}
+                                disabled={!canManageMeta}
                                 onChange={(chk) => handleToggleForm(page.pageId, form.formId, chk)}
                                 className={form.isSelected ? 'bg-[#B88A2E]' : 'bg-gray-300'}
                               />
@@ -474,15 +678,26 @@ export const ConnectMetaPage = () => {
       )}
 
       {/* Manual Sync & Historical Lead Recovery Card */}
-      {isConnected && (
+      {isConnected && canManageMeta && (
         <div className="bg-white rounded-xl border border-[#E8E2D5] p-5 sm:p-6 shadow-card space-y-4">
-          <div>
-            <h3 className="text-sm font-bold text-[#262626] m-0 flex items-center gap-2">
-              <Zap size={16} className="text-[#B88A2E]" /> Lead Recovery & Manual Sync
-            </h3>
-            <p className="text-xs text-[#737373] m-0 mt-0.5">
-              Pull missed or historical leads from a specific Meta Lead Form to reconcile existing records.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#262626] m-0 flex items-center gap-2">
+                <Zap size={16} className="text-[#B88A2E]" /> Lead Recovery & Manual Sync
+              </h3>
+              <p className="text-xs text-[#737373] m-0 mt-0.5">
+                Pull missed or historical leads from a specific Meta Lead Form (or all forms) to reconcile existing records.
+              </p>
+            </div>
+            <Button
+              size="small"
+              icon={<RefreshCw size={13} />}
+              loading={syncAllMutation.isPending}
+              onClick={() => syncAllMutation.mutate(syncLimit)}
+              className="text-xs font-semibold border-[#DEC07A] text-[#8C671D] self-start sm:self-auto"
+            >
+              Sync All Forms
+            </Button>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -494,8 +709,8 @@ export const ConnectMetaPage = () => {
             >
               {(connection.selectedPages || []).flatMap((p) =>
                 (p.forms || []).map((f) => (
-                  <Select.Option key={f.formId} value={f.formId}>
-                    {p.pageName} &rarr; {f.formName} ({f.formId})
+                  <Select.Option key={`${p.pageId}:${f.formId}`} value={f.formId}>
+                    {p.pageName} &rarr; {f.formName} ({f.leadsCount || 0} leads • {f.formId})
                   </Select.Option>
                 ))
               )}
@@ -515,7 +730,13 @@ export const ConnectMetaPage = () => {
               type="primary"
               disabled={!syncFormId}
               loading={syncMutation.isPending}
-              onClick={() => syncMutation.mutate({ formId: syncFormId, limit: syncLimit })}
+              onClick={() =>
+                syncMutation.mutate({
+                  formId: syncFormId,
+                  pageId: selectedPageForSync?.pageId || null,
+                  limit: syncLimit,
+                })
+              }
               className="font-bold text-xs h-9 bg-[#B88A2E] hover:bg-[#8C671D]"
             >
               Import Leads Now
@@ -523,69 +744,6 @@ export const ConnectMetaPage = () => {
           </div>
         </div>
       )}
-
-      {/* Meta Developer Setup & Webhook URL Configuration Card */}
-      <div className="bg-white rounded-xl border border-[#E8E2D5] p-5 sm:p-6 shadow-card space-y-4">
-        <div>
-          <h3 className="text-sm font-bold text-[#262626] m-0 flex items-center gap-2">
-            <Sliders size={16} className="text-[#8C671D]" /> Meta App Configuration & Webhook Endpoints
-          </h3>
-          <p className="text-xs text-[#737373] m-0 mt-0.5">
-            Use these official URLs and verification tokens when configuring Webhooks in your Meta Developer App (developers.facebook.com).
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-3.5 rounded-lg bg-[#FCF8EF] border border-[#DEC07A] space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#737373] block">
-              Callback URL (Webhook Endpoint)
-            </span>
-            <div className="flex items-center justify-between gap-2">
-              <code className="text-xs font-mono font-bold text-[#262626] truncate">
-                {webhookPublicUrl}
-              </code>
-              <button
-                onClick={() => handleCopy(webhookPublicUrl, 'webhook')}
-                className="p-1 rounded hover:bg-white text-gray-600"
-                title="Copy Webhook URL"
-              >
-                {copiedKey === 'webhook' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-              </button>
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-[#FCF8EF] border border-[#DEC07A] space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#737373] block">
-              Verify Token
-            </span>
-            <div className="flex items-center justify-between gap-2">
-              <code className="text-xs font-mono font-bold text-[#262626] truncate">
-                {defaultVerifyToken}
-              </code>
-              <button
-                onClick={() => handleCopy(defaultVerifyToken, 'token')}
-                className="p-1 rounded hover:bg-white text-gray-600"
-                title="Copy Verify Token"
-              >
-                {copiedKey === 'token' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-2">
-          <span className="font-bold text-gray-800 block">Step-by-Step Meta Developer Portal Setup:</span>
-          <ol className="list-decimal pl-4 space-y-1 text-gray-600">
-            <li>Go to <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer" className="text-[#8C671D] underline font-semibold">developers.facebook.com</a> and select or create your Business App.</li>
-            <li>Add the <strong>Facebook Login for Business</strong> and <strong>Webhooks</strong> products.</li>
-            <li>In Webhooks, select <strong>Page</strong> object and click <em>Subscribe to this object</em>.</li>
-            <li>Paste the <strong>Callback URL</strong> and <strong>Verify Token</strong> displayed above.</li>
-            <li>Subscribe to the <strong>leadgen</strong> field under Page Webhook fields.</li>
-            <li>Under Facebook Login Settings, add your OAuth redirect URL (e.g. <code>{window.location.origin}/connect-meta/callback</code>).</li>
-            <li>Ensure required permissions are approved or in development mode: <code>leads_retrieval</code>, <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_metadata</code>.</li>
-          </ol>
-        </div>
-      </div>
     </div>
   );
 };
