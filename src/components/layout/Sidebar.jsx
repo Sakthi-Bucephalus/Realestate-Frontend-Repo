@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import levoraIcon from '../../assets/levoralead-icon.png';
@@ -17,13 +17,41 @@ import {
   Share2,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  MapPin,
+  LogIn,
   LogOut,
+  Radar,
+  Navigation,
+  LogOut as SignOutIcon,
   X,
 } from 'lucide-react';
 
+const MONITORING_ROLES = [
+  'managing_director',
+  'owner',
+  'md',
+  'director',
+  'business_manager',
+  'zonal_manager',
+  'sales_manager',
+  'admin',
+];
+
 export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) => {
-  const { user, hasModule, logout } = useAuth();
+  const { user, hasModule, isMD, logout } = useAuth();
   const location = useLocation();
+  const isSiteVisitsRoute = location.pathname.startsWith('/site-visits');
+  const [siteVisitMenuOpen, setSiteVisitMenuOpen] = useState(isSiteVisitsRoute);
+
+  useEffect(() => {
+    if (isSiteVisitsRoute) {
+      setSiteVisitMenuOpen(true);
+    }
+  }, [isSiteVisitsRoute]);
+
+  const canMonitorGps = isMD || MONITORING_ROLES.includes(user?.role);
+  const isReferrals = user?.role === 'referrals';
 
   // Navigation modules mapped to icons & permissions
   const navItems = [
@@ -212,6 +240,111 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
               const Icon = item.icon;
               const isActive = location.pathname.startsWith(item.path);
 
+              if (item.key === 'site_visits') {
+                const gpsChildren = !isReferrals
+                  ? [
+                      {
+                        label: 'Location Overview',
+                        path: '/site-visits/gps/overview',
+                        icon: BarChart3,
+                      },
+                      {
+                        label: 'GPS Check-in History',
+                        path: '/site-visits/gps/check-ins',
+                        icon: LogIn,
+                      },
+                      {
+                        label: 'GPS Check-out History',
+                        path: '/site-visits/gps/check-outs',
+                        icon: LogOut,
+                      },
+                      {
+                        label: 'Location Map',
+                        path: '/site-visits/gps/map',
+                        icon: MapPin,
+                      },
+                      ...(canMonitorGps
+                        ? [
+                            {
+                              label: 'Live GPS Monitoring',
+                              path: '/site-visits/gps/monitoring',
+                              icon: Radar,
+                            },
+                          ]
+                        : []),
+                    ]
+                  : [];
+
+                return (
+                  <div key={item.key} className="space-y-1">
+                    <div
+                      className={`flex items-center rounded-lg text-sm font-semibold transition-all duration-150 ${
+                        isActive
+                          ? 'bg-[#FCF8EF] text-[#8C671D] border-r-4 border-[#B88A2E] shadow-gold-sm'
+                          : 'text-[#737373] hover:text-[#262626] hover:bg-[#F8F8F6]'
+                      } ${collapsed && !mobileOpen ? 'justify-center px-3 py-2.5' : 'justify-between px-3 py-2.5'}`}
+                    >
+                      <NavLink
+                        to={item.path}
+                        end
+                        onClick={handleNavClick}
+                        className="flex items-center space-x-3 flex-1 min-w-0"
+                        title={collapsed && !mobileOpen ? item.label : undefined}
+                      >
+                        <Icon
+                          size={20}
+                          className={`flex-shrink-0 ${isActive ? 'text-[#B88A2E]' : 'text-[#737373]'}`}
+                        />
+                        {(!collapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
+                      </NavLink>
+                      {(!collapsed || mobileOpen) && gpsChildren.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSiteVisitMenuOpen((prev) => !prev)}
+                          className="p-0.5 rounded hover:bg-[#F5EBD3] text-[#8C671D] transition-transform"
+                          aria-label="Toggle GPS Location submenu"
+                        >
+                          <ChevronDown
+                            size={15}
+                            className={`transition-transform duration-200 ${
+                              siteVisitMenuOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      )}
+                    </div>
+
+                    {(!collapsed || mobileOpen) && siteVisitMenuOpen && gpsChildren.length > 0 && (
+                      <div className="ml-4 pl-3 border-l border-[#E8E2D5] space-y-0.5 py-1">
+                        <div className="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#B88A2E] flex items-center gap-1">
+                          <Navigation size={10} />
+                          <span>GPS Location</span>
+                        </div>
+                        {gpsChildren.map((sub) => {
+                          const SubIcon = sub.icon;
+                          const subActive = location.pathname === sub.path;
+                          return (
+                            <NavLink
+                              key={sub.path}
+                              to={sub.path}
+                              onClick={handleNavClick}
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                                subActive
+                                  ? 'bg-[#0F172A] text-[#DEC07A] shadow-sm'
+                                  : 'text-[#667085] hover:text-[#182230] hover:bg-[#FCF8EF]'
+                              }`}
+                            >
+                              <SubIcon size={13} className="flex-shrink-0" />
+                              <span className="truncate">{sub.label}</span>
+                            </NavLink>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               return (
                 <NavLink
                   key={item.key}
@@ -257,7 +390,7 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
                 className="p-1.5 rounded-md hover:bg-rose-50 text-gray-500 hover:text-rose-600 transition-colors flex-shrink-0"
                 title="Sign Out"
               >
-                <LogOut size={16} />
+                <SignOutIcon size={16} />
               </button>
             </div>
           ) : (
@@ -266,7 +399,7 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
               className="w-full flex items-center justify-center p-2 rounded-md hover:bg-rose-50 text-gray-500 hover:text-rose-600 transition-colors"
               title="Sign Out"
             >
-              <LogOut size={18} />
+              <SignOutIcon size={18} />
             </button>
           )}
         </div>

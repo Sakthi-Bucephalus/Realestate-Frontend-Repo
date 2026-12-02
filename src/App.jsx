@@ -24,6 +24,11 @@ import { ConnectMetaPage } from './pages/meta/ConnectMetaPage';
 import { CustomersList } from './pages/customers/CustomersList';
 import { PropertiesList } from './pages/properties/PropertiesList';
 import { SiteVisitsPage } from './pages/site-visits/SiteVisitsPage';
+import { GpsLocationOverviewPage } from './pages/site-visits/GpsLocationOverviewPage';
+import { GpsCheckInHistoryPage } from './pages/site-visits/GpsCheckInHistoryPage';
+import { GpsCheckOutHistoryPage } from './pages/site-visits/GpsCheckOutHistoryPage';
+import { GpsLocationMapPage } from './pages/site-visits/GpsLocationMapPage';
+import { LiveGpsMonitoringPage } from './pages/site-visits/LiveGpsMonitoringPage';
 import { BookingsList } from './pages/bookings/BookingsList';
 import { PaymentsLedger } from './pages/payments/PaymentsLedger';
 import { EmployeesList } from './pages/employees/EmployeesList';
@@ -132,6 +137,49 @@ const ModuleGuard = ({ module, children }) => {
   return children;
 };
 
+const MONITORING_ROLES = [
+  'managing_director',
+  'owner',
+  'md',
+  'director',
+  'business_manager',
+  'zonal_manager',
+  'sales_manager',
+  'admin',
+];
+
+const GpsAccessGuard = ({ monitoringOnly = false, children }) => {
+  const { user, isMD } = useAuth();
+  const isReferrals = user?.role === 'referrals';
+  const canMonitor = isMD || MONITORING_ROLES.includes(user?.role);
+
+  if (isReferrals || (monitoringOnly && !canMonitor)) {
+    return (
+      <div className="p-12 text-center bg-white rounded-xl border border-[#E8E2D5] shadow-card max-w-lg mx-auto mt-12">
+        <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3 font-bold text-xl">
+          !
+        </div>
+        <h3 className="text-base font-bold text-[#262626] m-0 mb-1">
+          Monitoring Access Restricted
+        </h3>
+        <p className="text-xs text-[#737373] m-0 mb-4">
+          {monitoringOnly
+            ? 'Live GPS Monitoring is restricted to authorized management roles.'
+            : 'GPS monitoring views are not enabled for referral accounts.'}
+        </p>
+        <a
+          href="/site-visits"
+          className="inline-block px-4 py-2 rounded-md bg-[#B88A2E] text-white text-xs font-bold hover:bg-[#8C671D] transition-colors"
+        >
+          Return to Site Visits
+        </a>
+      </div>
+    );
+  }
+
+  return children;
+};
+
 export const App = () => {
   return (
     <Routes>
@@ -228,6 +276,61 @@ export const App = () => {
           element={
             <ModuleGuard module="site_visits">
               <SiteVisitsPage />
+            </ModuleGuard>
+          }
+        />
+
+        <Route
+          path="/site-visits/gps/overview"
+          element={
+            <ModuleGuard module="site_visits">
+              <GpsAccessGuard>
+                <GpsLocationOverviewPage />
+              </GpsAccessGuard>
+            </ModuleGuard>
+          }
+        />
+
+        <Route
+          path="/site-visits/gps/check-ins"
+          element={
+            <ModuleGuard module="site_visits">
+              <GpsAccessGuard>
+                <GpsCheckInHistoryPage />
+              </GpsAccessGuard>
+            </ModuleGuard>
+          }
+        />
+
+        <Route
+          path="/site-visits/gps/check-outs"
+          element={
+            <ModuleGuard module="site_visits">
+              <GpsAccessGuard>
+                <GpsCheckOutHistoryPage />
+              </GpsAccessGuard>
+            </ModuleGuard>
+          }
+        />
+
+        <Route
+          path="/site-visits/gps/map"
+          element={
+            <ModuleGuard module="site_visits">
+              <GpsAccessGuard>
+                <GpsLocationMapPage />
+              </GpsAccessGuard>
+            </ModuleGuard>
+          }
+        />
+
+        <Route
+          path="/site-visits/gps/monitoring"
+          element={
+            <ModuleGuard module="site_visits">
+              <GpsAccessGuard monitoringOnly>
+                <LiveGpsMonitoringPage />
+              </GpsAccessGuard>
             </ModuleGuard>
           }
         />

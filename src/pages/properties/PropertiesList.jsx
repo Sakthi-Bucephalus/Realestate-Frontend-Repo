@@ -1,15 +1,33 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Table, Button, Input, Select, Modal, Form, Space, message, Tag, Drawer, Tooltip } from 'antd';
-import { Plus, Search, Building2, MapPin, Compass, DollarSign, Layers, Eye, Download } from 'lucide-react';
+import { Plus, Search, Building2, MapPin, MapPinOff, Navigation, Settings2, Compass, DollarSign, Layers, Eye, Download } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusTag } from '../../components/common/StatusTag';
+import { PropertyGpsPickerModal } from '../../components/gps/PropertyGpsPickerModal';
+import { buildPropertyNavigationUrl } from '../../utils/googleMapsLoader';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
+const PROPERTY_GPS_ROLES = [
+  'managing_director',
+  'owner',
+  'md',
+  'director',
+  'business_manager',
+  'zonal_manager',
+  'admin',
+];
+
+const hasPropGps = (prop) =>
+  typeof prop?.location?.coordinates?.latitude === 'number' &&
+  typeof prop?.location?.coordinates?.longitude === 'number';
+
 export const PropertiesList = () => {
   const queryClient = useQueryClient();
-  const { hasPermission } = useAuth();
+  const { user, isMD, hasPermission } = useAuth();
+  const canConfigureGps =
+    isMD || PROPERTY_GPS_ROLES.includes(user?.role) || hasPermission('properties.edit');
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -19,6 +37,7 @@ export const PropertiesList = () => {
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [detailDrawerVisible, setDetailDrawerVisible] = useState(false);
   const [selectedProperty, setSelectedProperty] = useState(null);
+  const [gpsPickerProperty, setGpsPickerProperty] = useState(null);
 
   const [createForm] = Form.useForm();
 
@@ -129,25 +148,50 @@ export const PropertiesList = () => {
       render: (status) => <StatusTag status={status} />,
     },
     {
-      title: 'Location',
+      title: 'Location & GPS',
       key: 'location',
+      width: 210,
       render: (_, record) => (
-        <span className="text-xs text-[#737373] truncate max-w-[150px] block">
-          {record.location?.locality}, {record.location?.city}
-        </span>
+        <div className="space-y-0.5">
+          <span className="text-xs text-[#737373] truncate max-w-[190px] block">
+            {record.location?.locality || '—'}, {record.location?.city || '—'}
+          </span>
+          {hasPropGps(record) ? (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+              <MapPin size={10} /> GPS Set ({record.location?.geofenceRadiusMeters || 100}m)
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700">
+              <MapPinOff size={10} /> Property GPS Location Not Configured
+            </span>
+          )}
+        </div>
       ),
     },
     {
       title: 'Actions',
       key: 'actions',
-      width: 80,
+      width: 145,
       render: (_, record) => (
-        <Button
-          type="text"
-          size="small"
-          icon={<Eye size={15} className="text-[#8C671D]" />}
-          onClick={() => handleOpenDetail(record)}
-        />
+        <Space size="small">
+          <Button
+            type="text"
+            size="small"
+            icon={<Eye size={15} className="text-[#8C671D]" />}
+            onClick={() => handleOpenDetail(record)}
+            title="View Property Details"
+          />
+          {canConfigureGps && (
+            <Button
+              size="small"
+              icon={<Settings2 size={12} />}
+              onClick={() => setGpsPickerProperty(record)}
+              className="text-[11px] font-semibold border-[#DEC07A] text-[#8C671D]"
+            >
+              {hasPropGps(record) ? 'GPS' : 'Set GPS'}
+            </Button>
+          )}
+        </Space>
       ),
     },
   ];
@@ -312,6 +356,65 @@ export const PropertiesList = () => {
                   {selectedProperty.location?.city}, {selectedProperty.location?.state}
                 </span>
               </div>
+            </div>
+
+            {/* Property GPS Location & Geofence */}
+            <div className="bg-white p-4 rounded-lg border border-[#E8E2D5] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-bold text-xs uppercase tracking-wider text-[#8C671D] m-0 flex items-center gap-1.5">
+                  <MapPin size={14} /> Property GPS &amp; Geofence
+                </h4>
+                <div className="flex items-center gap-2">
+                  {buildPropertyNavigationUrl(selectedProperty) && (
+                    <a
+                      href={buildPropertyNavigationUrl(selectedProperty)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0F172A] text-[#DEC07A] font-bold text-[11px]"
+                    >
+                      <Navigation size={11} /> Navigate
+                    </a>
+                  )}
+                  {canConfigureGps && (
+                    <Button
+                      size="small"
+                      icon={<Settings2 size={12} />}
+                      onClick={() => setGpsPickerProperty(selectedProperty)}
+                      className="text-xs font-semibold border-[#DEC07A] text-[#8C671D]"
+                    >
+                      {hasPropGps(selectedProperty) ? 'Update GPS' : 'Configure GPS'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {hasPropGps(selectedProperty) ? (
+                <div className="grid grid-cols-3 gap-2 bg-[#FCF8EF] border border-[#F5EBD3] rounded-lg p-2.5 text-[11px]">
+                  <div>
+                    <span className="text-[#737373] block">Latitude</span>
+                    <strong className="font-mono text-[#182230]">
+                      {selectedProperty.location.coordinates.latitude}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-[#737373] block">Longitude</span>
+                    <strong className="font-mono text-[#182230]">
+                      {selectedProperty.location.coordinates.longitude}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-[#737373] block">Geofence Radius</span>
+                    <strong className="text-emerald-700">
+                      {selectedProperty.location.geofenceRadiusMeters || 100}m
+                    </strong>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-amber-900 font-semibold text-xs flex items-center gap-2">
+                  <MapPinOff size={14} className="text-amber-700 flex-shrink-0" />
+                  <span>Property GPS Location Not Configured</span>
+                </div>
+              )}
             </div>
 
             {/* Description */}
@@ -489,6 +592,17 @@ export const PropertiesList = () => {
           </Button>
         </Form>
       </Modal>
+
+      <PropertyGpsPickerModal
+        open={Boolean(gpsPickerProperty)}
+        property={gpsPickerProperty}
+        onClose={() => setGpsPickerProperty(null)}
+        onSuccess={(updatedProp) => {
+          if (selectedProperty && String(selectedProperty._id) === String(updatedProp?._id)) {
+            setSelectedProperty(updatedProp);
+          }
+        }}
+      />
     </div>
   );
 };

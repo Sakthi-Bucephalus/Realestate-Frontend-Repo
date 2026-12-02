@@ -41,12 +41,22 @@ export const StatusTag = ({ status, type = 'default' }) => {
         </span>
       );
 
-    // In Progress
+    // In Progress / On The Way
     case 'in progress':
+    case 'on the way':
       return (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">
           <span className="w-1.5 h-1.5 mr-1.5 rounded-full bg-indigo-500"></span>
-          In Progress
+          {status}
+        </span>
+      );
+
+    // Checked In
+    case 'checked in':
+      return (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-300">
+          <span className="w-1.5 h-1.5 mr-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+          Checked In
         </span>
       );
 
@@ -89,12 +99,13 @@ export const StatusTag = ({ status, type = 'default' }) => {
         </span>
       );
 
-    // Cancelled / Lost / Inactive / Failed
+    // Cancelled / Lost / Inactive / Failed / Missed
     case 'cancelled':
     case 'lost':
     case 'inactive':
     case 'failed':
     case 'no show':
+    case 'missed':
       return (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
           <span className="w-1.5 h-1.5 mr-1.5 rounded-full bg-rose-500"></span>

@@ -1,242 +1,202 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Webhook,
+  Users2,
+  UserCheck,
+  PhoneCall,
+  RefreshCw,
   ShieldCheck,
   CheckCircle2,
-  RefreshCw,
-  Zap,
-  Sliders,
-  Radio,
-  Layers,
-  ChevronRight,
-  Database,
-  Lock,
-  Sparkles,
-  ArrowDownRight,
-  FileCheck2,
+  Info,
 } from 'lucide-react';
 import { FacebookOfficialIcon, MetaOfficialIcon } from './BrandLogo';
 
+const META_FLOW_NODES = [
+  { label: 'Facebook / Instagram Lead Ads', sub: 'Instant Form Campaigns', tone: 'bg-[#1877F2]/10 text-[#1877F2] border-[#1877F2]/30' },
+  { label: 'Meta Integration', sub: 'Authorized OAuth & Webhook', tone: 'bg-[#0081FB]/10 text-[#0081FB] border-[#0081FB]/30' },
+  { label: 'LevoraLead', sub: 'Tenant-Isolated Sync', tone: 'bg-[#0F172A] text-[#DEC07A] border-[#DEC07A]/50' },
+  { label: 'Lead Management', sub: 'Structured CRM Pipeline', tone: 'bg-[#FCF8EF] text-[#8C671D] border-[#DEC07A]' },
+  { label: 'Employee Assignment', sub: 'Manager Delegation', tone: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+  { label: 'Customer Follow-up', sub: 'Calls, Visits & Bookings', tone: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+];
+
+const WORKFLOW_STEPS = [
+  'Run Facebook and Instagram lead generation campaigns with instant forms.',
+  'Prospective buyers submit their enquiry details through supported Meta lead forms.',
+  'Meta delivers lead payload notifications through the authorized integration and webhook workflow.',
+  'LevoraLead synchronizes incoming lead details into your organization workspace.',
+  'The enquiry immediately appears in the Leads Management module with source attribution.',
+  'Authorized managers review and assign leads to the appropriate sales employees.',
+  'Sales employees follow up, log notes, and guide prospects toward site visits and bookings.',
+];
+
 export const MetaIntegrationSection = () => {
-  const [activeStep, setActiveStep] = useState(3);
-
-  const workflowSteps = [
-    { num: '01', title: 'CONNECT ACCOUNT', desc: 'OAuth 2.0 Meta authorization' },
-    { num: '02', title: 'SELECT PAGES', desc: 'Choose active real estate pages' },
-    { num: '03', title: 'SELECT LEAD FORMS', desc: 'Map instant lead forms' },
-    { num: '04', title: 'SYNC LEADS', desc: 'Sub-second webhook pipeline' },
-    { num: '05', title: 'MANAGE LEADS', desc: 'Auto-assign & execute follow-up' },
-  ];
-
   return (
-    <section id="integration" className="py-20 sm:py-28 bg-[#FFFFFF] border-b border-[#E5E0D5] relative overflow-hidden">
-      {/* Decorative subtle background grid */}
-      <div className="absolute inset-0 bg-[radial-gradient(#E5E0D5_1px,transparent_1px)] [background-size:24px_24px] opacity-40 pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <section
+      id="meta-integration"
+      className="py-16 sm:py-24 bg-[#F7F4ED] border-b border-[#E8E2D5]"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-20">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F7F4ED] border border-[#E5E0D5] text-xs font-semibold text-[#182230] mb-4">
-            <FacebookOfficialIcon className="w-3.5 h-3.5" />
-            <span className="font-bold text-[#182230]">Meta Platform Integration</span>
-            <span className="text-[#D6B46A]">•</span>
-            <span className="text-[#667085]">Zero-Loss Lead Delivery</span>
+        <div className="max-w-3xl mx-auto text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E8E2D5] text-xs font-extrabold text-[#182230] shadow-subtle">
+            <MetaOfficialIcon className="w-4 h-4" />
+            <span>Meta Lead Ads Workflow</span>
           </div>
-
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#182230] tracking-tight leading-tight mb-5">
-            Your Meta Ads. Your Leads.{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#111827] via-[#D6B46A] to-[#C5A257]">
-              One Dashboard.
-            </span>
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-[#182230] tracking-tight m-0">
+            Your Facebook Leads. Automatically Connected to Your Sales Workflow.
           </h2>
-
-          <p className="text-base sm:text-lg text-[#667085] leading-relaxed">
-            Connect your Facebook Business Account and manage your advertising enquiries directly inside LevoraLead.
+          <p className="text-sm sm:text-base text-[#667085] leading-relaxed m-0">
+            Eliminate manual CSV downloads and delayed follow-ups. Connect your authorized Facebook Pages to bring instant form enquiries straight into LevoraLead.
           </p>
         </div>
 
-        {/* TWO-SIDED INTEGRATION VISUALIZATION */}
-        <div className="max-w-6xl mx-auto bg-[#F7F4ED]/60 rounded-3xl border border-[#E5E0D5] p-4 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.04)]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            {/* LEFT SIDE: Official Facebook / Meta Connection Interface */}
-            <div className="lg:col-span-5 rounded-2xl bg-white border border-[#E5E0D5] p-5 shadow-sm">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E5E0D5]">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#1877F2]/10 flex items-center justify-center">
-                    <FacebookOfficialIcon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-[#182230]">Facebook Business Suite</h3>
-                    <p className="text-[11px] text-[#667085]">ID: 894028491823901</p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#299D75] bg-[#299D75]/10 px-2 py-0.5 rounded-full">
-                  <CheckCircle2 className="w-3 h-3 text-[#299D75]" /> Authorized
-                </span>
-              </div>
-
-              {/* Connected Pages list inside Meta card */}
-              <div className="mt-4 space-y-2.5">
-                <span className="text-[11px] uppercase tracking-wider font-bold text-[#667085]">
-                  Active Connected Real Estate Pages
-                </span>
-
-                <div className="p-2.5 rounded-xl bg-[#F7F4ED] border border-[#E5E0D5] flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-[#1877F2] text-white flex items-center justify-center text-[10px] font-bold">
-                      S
-                    </div>
-                    <div>
-                      <span className="font-bold text-[#182230] block">Skyline Residences Official</span>
-                      <span className="text-[10px] text-[#667085]">2 Active Campaigns • 3 Lead Forms</span>
-                    </div>
-                  </div>
-                  <span className="w-2 h-2 rounded-full bg-[#299D75]" />
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-white border border-[#E5E0D5] flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-[#1877F2] text-white flex items-center justify-center text-[10px] font-bold">
-                      G
-                    </div>
-                    <div>
-                      <span className="font-bold text-[#182230] block">Grand Horizon Townships</span>
-                      <span className="text-[10px] text-[#667085]">1 Active Campaign • 2 Lead Forms</span>
-                    </div>
-                  </div>
-                  <span className="w-2 h-2 rounded-full bg-[#299D75]" />
-                </div>
-              </div>
-
-              {/* Active Forms */}
-              <div className="mt-4 pt-3 border-t border-[#E5E0D5]">
-                <div className="flex items-center justify-between text-xs text-[#667085] mb-2">
-                  <span>Selected Lead Forms</span>
-                  <span className="font-bold text-[#182230]">4 of 4 Forms Synced</span>
-                </div>
-                <div className="bg-[#111827] text-white rounded-xl p-2.5 text-xs flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-medium">
-                    <FileCheck2 className="w-3.5 h-3.5 text-[#D6B46A]" /> Instant Form: 3BHK Pre-Launch
+        {/* Visual Horizontal Integration Flow */}
+        <div className="bg-white rounded-2xl border border-[#E8E2D5] p-5 sm:p-6 shadow-card">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-stretch">
+            {META_FLOW_NODES.map((node, index) => (
+              <div key={node.label} className="relative flex items-center">
+                <div
+                  className={`w-full h-full rounded-xl border p-3.5 flex flex-col justify-center ${node.tone}`}
+                >
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-75">
+                    Stage 0{index + 1}
                   </span>
-                  <span className="text-[10px] bg-[#D6B46A] text-[#111827] px-2 py-0.5 rounded font-extrabold">
-                    Listening
+                  <span className="text-xs font-extrabold mt-0.5 block">{node.label}</span>
+                  <span className="text-[11px] opacity-85 mt-0.5 block">{node.sub}</span>
+                </div>
+                {index < META_FLOW_NODES.length - 1 && (
+                  <ArrowRight className="hidden lg:block w-4 h-4 text-[#B88A2E] mx-1 shrink-0" />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Two-Column Breakdown: 7-Step Explanation + Realistic Illustrative Preview */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left: 7-Step Flow */}
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E8E2D5] p-6 sm:p-7 shadow-card space-y-4">
+            <h3 className="text-lg font-extrabold text-[#182230] m-0">
+              How Lead Synchronization Works
+            </h3>
+
+            <ol className="space-y-3 m-0 p-0 list-none">
+              {WORKFLOW_STEPS.map((text, idx) => (
+                <li key={idx} className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#0F172A] text-[#DEC07A] text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                    {idx + 1}
                   </span>
-                </div>
-              </div>
-            </div>
+                  <span className="text-xs sm:text-sm text-[#475569] leading-relaxed">{text}</span>
+                </li>
+              ))}
+            </ol>
 
-            {/* CENTER: Animated Conduit & Ingestion Indicator */}
-            <div className="lg:col-span-2 flex flex-col items-center justify-center py-4 lg:py-0">
-              <div className="flex lg:flex-col items-center gap-3">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#111827] border border-[#D6B46A] flex items-center justify-center shadow-lg relative">
-                  <RefreshCw className="w-5 h-5 text-[#D6B46A] animate-spin" style={{ animationDuration: '4s' }} />
-                  <span className="absolute -top-1 -right-1 w-3 h-3 bg-[#299D75] rounded-full border-2 border-white" />
-                </div>
-
-                <div className="text-center">
-                  <span className="text-[11px] font-extrabold text-[#182230] uppercase tracking-wider block">
-                    Instant Webhook
-                  </span>
-                  <span className="text-[10px] font-bold text-[#299D75] bg-[#299D75]/10 px-2 py-0.5 rounded-full inline-block mt-0.5">
-                    &lt; 0.8s Sync Speed
-                  </span>
-                </div>
-
-                {/* Animated Dash Line */}
-                <div className="hidden lg:flex flex-col items-center gap-1 my-1">
-                  <span className="w-1 h-3 rounded-full bg-[#D6B46A] animate-pulse" />
-                  <span className="w-1 h-3 rounded-full bg-[#D6B46A] opacity-75" />
-                  <span className="w-1 h-3 rounded-full bg-[#D6B46A] opacity-50" />
-                </div>
-              </div>
-            </div>
-
-            {/* RIGHT SIDE: LevoraLead Dashboard Ingestion View */}
-            <div className="lg:col-span-5 rounded-2xl bg-[#111827] border border-[#202C3D] p-5 text-white shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-[#202C3D]">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#202C3D] border border-[#D6B46A]/50 flex items-center justify-center">
-                    <Layers className="w-5 h-5 text-[#D6B46A]" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white">LevoraLead Incoming Stream</h3>
-                    <p className="text-[11px] text-[#A7B0C0]">Auto-Assignment & CRM Ready</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold text-[#D6B46A] bg-[#D6B46A]/20 px-2 py-0.5 rounded-full border border-[#D6B46A]/40">
-                  Real-time Ingestion
-                </span>
-              </div>
-
-              {/* Incoming Cards */}
-              <div className="mt-4 space-y-2.5">
-                {/* Lead 1 */}
-                <div className="p-3 rounded-xl bg-[#202C3D] border border-[#202C3D] hover:border-[#D6B46A]/60 transition-colors">
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-bold text-white">Ananya Sharma</span>
-                    <span className="text-[9.5px] font-extrabold bg-[#D6B46A] text-[#111827] px-2 py-0.2 rounded-full">
-                      New Lead
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-[#A7B0C0] flex items-center justify-between">
-                    <span>Skyline Royal 3BHK • ₹1.45 Cr</span>
-                    <span className="text-[#299D75] font-semibold">Auto-assigned: Priya M.</span>
-                  </div>
-                </div>
-
-                {/* Lead 2 */}
-                <div className="p-3 rounded-xl bg-[#202C3D]/80 border border-[#202C3D]">
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-bold text-white">Vikramaditya Verma</span>
-                    <span className="text-[9.5px] font-extrabold bg-[#DC5252] text-white px-2 py-0.2 rounded-full">
-                      Hot Lead
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-[#A7B0C0] flex items-center justify-between">
-                    <span>Palm Boulevard Plot #42</span>
-                    <span className="text-[#299D75] font-semibold">Auto-assigned: Rajesh K.</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Status footer inside dark card */}
-              <div className="mt-4 pt-3 border-t border-[#202C3D] flex items-center justify-between text-xs text-[#A7B0C0]">
-                <span className="flex items-center gap-1.5 text-[11px]">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#D6B46A]" /> No Manual CSV Exports Needed
-                </span>
-                <span className="text-[#D6B46A] font-semibold text-[11px]">Deduplication: Enabled</span>
+            {/* Scope Clarification: Available vs Expanding */}
+            <div className="mt-4 p-3.5 rounded-xl bg-[#FCF8EF] border border-[#E8E2D5] flex items-start gap-2.5 text-xs text-[#475569]">
+              <Info className="w-4 h-4 text-[#B88A2E] shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-[#182230]">Supported Scope:</strong> Facebook Page OAuth connection, instant form selection, and webhook lead retrieval are actively supported. Additional Instagram campaign management features are expanded progressively and are not overstated. LevoraLead integrates via standard Meta APIs and is not an official Meta endorsement.
               </div>
             </div>
           </div>
 
-          {/* BELOW VISUALIZATION: 5-STEP PROCESS FLOW */}
-          <div className="mt-8 pt-6 border-t border-[#E5E0D5]">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              {workflowSteps.map((step, idx) => (
-                <div
-                  key={step.num}
-                  className={`p-3 rounded-xl border transition-all text-left relative ${
-                    idx === activeStep
-                      ? 'bg-white border-[#D6B46A] shadow-sm'
-                      : 'bg-white/60 border-[#E5E0D5] hover:bg-white'
-                  }`}
-                  onClick={() => setActiveStep(idx)}
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] font-extrabold text-[#D6B46A]">{step.num}</span>
-                    {idx < 4 && (
-                      <ArrowRight className="w-3 h-3 text-[#667085] hidden lg:block" />
-                    )}
-                  </div>
-                  <h4 className="text-xs font-extrabold text-[#182230] leading-tight mb-1">
-                    {step.title}
-                  </h4>
-                  <p className="text-[10.5px] text-[#667085] leading-normal">
-                    {step.desc}
-                  </p>
+          {/* Right: Illustrative Integration Console Preview */}
+          <div className="lg:col-span-6 bg-[#0F172A] text-white rounded-2xl border border-[#202C3D] p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#202C3D]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#1E293B] border border-[#334155] flex items-center justify-center">
+                  <FacebookOfficialIcon className="w-5 h-5" />
                 </div>
-              ))}
+                <div>
+                  <span className="text-xs font-extrabold text-white block">
+                    Connect Meta Workspace Module
+                  </span>
+                  <span className="text-[11px] text-[#94A3B8]">
+                    Illustrative Integration Workflow Preview
+                  </span>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Webhook Sync Structure
+              </span>
+            </div>
+
+            {/* Connection & Sync Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-xl bg-[#162033] border border-[#26344B] space-y-1.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-[#A7B0C0] font-semibold">Connected Account Status</span>
+                  <ShieldCheck className="w-4 h-4 text-[#DEC07A]" />
+                </div>
+                <p className="text-xs font-bold text-white m-0">
+                  Organization-Scoped OAuth Token
+                </p>
+                <p className="text-[11px] text-[#94A3B8] m-0">
+                  Encrypted at rest; isolated per real estate organization tenant.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#162033] border border-[#26344B] space-y-1.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-[#A7B0C0] font-semibold">Lead Synchronization</span>
+                  <RefreshCw className="w-4 h-4 text-emerald-400" />
+                </div>
+                <p className="text-xs font-bold text-white m-0">
+                  Webhook + Manual Sync Ready
+                </p>
+                <p className="text-[11px] text-[#94A3B8] m-0">
+                  Captures instant form submissions with campaign &amp; form attribution.
+                </p>
+              </div>
+            </div>
+
+            {/* Sample Incoming Lead Structure Card */}
+            <div className="rounded-xl bg-white text-[#182230] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#8C671D] flex items-center gap-1.5">
+                  <Webhook className="w-3.5 h-3.5 text-[#B88A2E]" />
+                  Incoming Lead Payload Example (Sample Structure)
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">
+                  Source: Meta Lead Ads
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="p-2.5 rounded-lg bg-[#F8F8F6] border border-[#E8E2D5]">
+                  <span className="text-[10px] text-[#737373] block">Lead Source &amp; Form</span>
+                  <strong className="text-[#182230]">Facebook Instant Form</strong>
+                </div>
+                <div className="p-2.5 rounded-lg bg-[#F8F8F6] border border-[#E8E2D5]">
+                  <span className="text-[10px] text-[#737373] block">Manager Assignment</span>
+                  <strong className="text-[#182230] inline-flex items-center gap-1">
+                    <UserCheck className="w-3.5 h-3.5 text-[#B88A2E]" /> Sales Executive
+                  </strong>
+                </div>
+                <div className="p-2.5 rounded-lg bg-[#F8F8F6] border border-[#E8E2D5]">
+                  <span className="text-[10px] text-[#737373] block">Next Action</span>
+                  <strong className="text-emerald-700 inline-flex items-center gap-1">
+                    <PhoneCall className="w-3.5 h-3.5" /> Follow-up &amp; Visit
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="text-[11px] text-[#A7B0C0] flex items-center gap-1.5">
+                <Users2 className="w-3.5 h-3.5 text-[#DEC07A]" />
+                Each organization connects and manages its own Meta Pages independently.
+              </span>
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D6B46A] hover:bg-[#C5A257] text-[#0F172A] text-xs font-extrabold transition-colors"
+              >
+                <span>Connect in Workspace</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
         </div>
