@@ -2,9 +2,9 @@ import axios from 'axios';
 import { message } from 'antd';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api',
+  // baseURL: import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api',
 
-  // baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
@@ -32,7 +32,7 @@ api.interceptors.response.use(
 
     if (status === 401) {
       const requestUrl = error.config?.url || '';
-      const isMetaEndpoint = requestUrl.includes('/meta/');
+      const isMetaEndpoint = requestUrl.includes('/meta/') || requestUrl.includes('/instagram/');
       const errMsg = String(data?.message || '');
       const isCrmAuthError =
         errMsg.includes('Authentication required') ||

@@ -18,7 +18,6 @@ import {
   Select,
 } from 'antd';
 import {
-  Share2,
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
@@ -27,6 +26,7 @@ import {
   ArrowRight,
   Zap,
 } from 'lucide-react';
+import { FacebookBrandIcon } from '../../components/common/BrandIcons';
 import { PageHeader } from '../../components/common/PageHeader';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -261,6 +261,7 @@ export const ConnectMetaPage = () => {
       <PageHeader
         title="Connect Meta"
         subtitle="Self-service Meta account connection, Facebook Page & Lead Form selection, and real-time webhook tracking."
+        icon={FacebookBrandIcon}
         extra={
           <div className="flex items-center gap-2">
             <Button
@@ -301,7 +302,7 @@ export const ConnectMetaPage = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E8E2D5]">
           <div className="flex items-center space-x-3.5">
             <div className="w-12 h-12 rounded-xl bg-[#1877F2]/10 border border-[#1877F2]/20 text-[#1877F2] flex items-center justify-center shrink-0">
-              <Share2 size={24} />
+              <FacebookBrandIcon size={26} />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -402,7 +403,7 @@ export const ConnectMetaPage = () => {
                 onClick={() => handleInitiateOAuth('rerequest')}
                 className="px-5 py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm transition-all"
               >
-                <Share2 size={16} /> Connect Facebook Account
+                <FacebookBrandIcon size={16} /> Connect Facebook Account
               </button>
             )}
           </div>

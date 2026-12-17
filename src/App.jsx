@@ -21,6 +21,17 @@ import { BootstrapSetup } from './pages/auth/BootstrapSetup';
 import { Dashboard } from './pages/dashboard/Dashboard';
 import { LeadsList } from './pages/leads/LeadsList';
 import { ConnectMetaPage } from './pages/meta/ConnectMetaPage';
+import { InstagramOverviewPage } from './pages/instagram/InstagramOverviewPage';
+import { ConnectInstagramPage } from './pages/instagram/ConnectInstagramPage';
+import { DmAutomationsPage } from './pages/instagram/DmAutomationsPage';
+import { CommentAutomationsPage } from './pages/instagram/CommentAutomationsPage';
+import { StoryAutomationsPage } from './pages/instagram/StoryAutomationsPage';
+import { UnifiedInboxPage } from './pages/instagram/UnifiedInboxPage';
+import { PostsReelsPage } from './pages/instagram/PostsReelsPage';
+import { AutomationHistoryPage } from './pages/instagram/AutomationHistoryPage';
+import { InstagramAnalyticsPage } from './pages/instagram/InstagramAnalyticsPage';
+import { InstagramNotificationsPage } from './pages/instagram/InstagramNotificationsPage';
+import { InstagramSettingsPage } from './pages/instagram/InstagramSettingsPage';
 import { CustomersList } from './pages/customers/CustomersList';
 import { PropertiesList } from './pages/properties/PropertiesList';
 import { SiteVisitsPage } from './pages/site-visits/SiteVisitsPage';
@@ -94,7 +105,7 @@ const ProtectedRoute = ({ children }) => {
             EF
           </div>
           <span className="text-xs font-bold text-[#8C671D] uppercase tracking-widest">
-            Loading EstateFlow...
+            Loading LevoraLead...
           </span>
         </div>
       </div>
@@ -249,6 +260,108 @@ export const App = () => {
           element={
             <ModuleGuard module="leads">
               <ConnectMetaPage />
+            </ModuleGuard>
+          }
+        />
+
+        {/* Instagram Automation Routes */}
+        <Route
+          path="/instagram"
+          element={<Navigate to="/instagram/overview" replace />}
+        />
+        <Route
+          path="/instagram/overview"
+          element={
+            <ModuleGuard module="leads">
+              <InstagramOverviewPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/connect"
+          element={
+            <ModuleGuard module="leads">
+              <ConnectInstagramPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/connect/callback"
+          element={
+            <ModuleGuard module="leads">
+              <ConnectInstagramPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/dm-automations"
+          element={
+            <ModuleGuard module="leads">
+              <DmAutomationsPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/comment-automations"
+          element={
+            <ModuleGuard module="leads">
+              <CommentAutomationsPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/story-automations"
+          element={
+            <ModuleGuard module="leads">
+              <StoryAutomationsPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/inbox"
+          element={
+            <ModuleGuard module="leads">
+              <UnifiedInboxPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/posts-reels"
+          element={
+            <ModuleGuard module="leads">
+              <PostsReelsPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/history"
+          element={
+            <ModuleGuard module="leads">
+              <AutomationHistoryPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/analytics"
+          element={
+            <ModuleGuard module="leads">
+              <InstagramAnalyticsPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/notifications"
+          element={
+            <ModuleGuard module="leads">
+              <InstagramNotificationsPage />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="/instagram/settings"
+          element={
+            <ModuleGuard module="leads">
+              <InstagramSettingsPage />
             </ModuleGuard>
           }
         />

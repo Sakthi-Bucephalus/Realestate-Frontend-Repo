@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import levoraIcon from '../../assets/levoralead-icon.png';
+import { InstagramBrandIcon, FacebookBrandIcon } from '../common/BrandIcons';
 import {
   LayoutDashboard,
   Users2,
@@ -14,7 +15,6 @@ import {
   BarChart3,
   Bell,
   Sliders,
-  Share2,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -42,13 +42,21 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
   const { user, hasModule, isMD, logout } = useAuth();
   const location = useLocation();
   const isSiteVisitsRoute = location.pathname.startsWith('/site-visits');
+  const isInstagramRoute = location.pathname.startsWith('/instagram');
   const [siteVisitMenuOpen, setSiteVisitMenuOpen] = useState(isSiteVisitsRoute);
+  const [instagramMenuOpen, setInstagramMenuOpen] = useState(isInstagramRoute);
 
   useEffect(() => {
     if (isSiteVisitsRoute) {
       setSiteVisitMenuOpen(true);
     }
   }, [isSiteVisitsRoute]);
+
+  useEffect(() => {
+    if (isInstagramRoute) {
+      setInstagramMenuOpen(true);
+    }
+  }, [isInstagramRoute]);
 
   const canMonitorGps = isMD || MONITORING_ROLES.includes(user?.role);
   const isReferrals = user?.role === 'referrals';
@@ -73,7 +81,14 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
       key: 'connect_meta',
       label: 'Connect Meta',
       path: '/connect-meta',
-      icon: Share2,
+      icon: FacebookBrandIcon,
+      module: 'leads',
+    },
+    {
+      key: 'instagram',
+      label: 'Instagram Automation',
+      path: '/instagram/overview',
+      icon: InstagramBrandIcon,
       module: 'leads',
     },
     {
@@ -239,6 +254,86 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
             {accessibleItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname.startsWith(item.path);
+
+              if (item.key === 'instagram') {
+                const igActive = location.pathname.startsWith('/instagram');
+                const igChildren = [
+                  { label: 'Overview', path: '/instagram/overview' },
+                  { label: 'Connect Instagram', path: '/instagram/connect' },
+                  { label: 'DM Automations', path: '/instagram/dm-automations' },
+                  { label: 'Comment Automations', path: '/instagram/comment-automations' },
+                  { label: 'Story Automations', path: '/instagram/story-automations' },
+                  { label: 'Unified Inbox', path: '/instagram/inbox' },
+                  { label: 'Posts & Reels', path: '/instagram/posts-reels' },
+                  { label: 'Automation History', path: '/instagram/history' },
+                  { label: 'Analytics', path: '/instagram/analytics' },
+                  { label: 'Notifications', path: '/instagram/notifications' },
+                  { label: 'Settings', path: '/instagram/settings' },
+                ];
+
+                return (
+                  <div key={item.key} className="space-y-1">
+                    <div
+                      className={`flex items-center rounded-lg text-sm font-semibold transition-all duration-150 ${
+                        igActive
+                          ? 'bg-[#FCF8EF] text-[#8C671D] border-r-4 border-[#B88A2E] shadow-gold-sm'
+                          : 'text-[#737373] hover:text-[#262626] hover:bg-[#F8F8F6]'
+                      } ${collapsed && !mobileOpen ? 'justify-center px-3 py-2.5' : 'justify-between px-3 py-2.5'}`}
+                    >
+                      <NavLink
+                        to={item.path}
+                        onClick={handleNavClick}
+                        className="flex items-center space-x-3 flex-1 min-w-0"
+                        title={collapsed && !mobileOpen ? item.label : undefined}
+                      >
+                        <Icon
+                          size={20}
+                          className={`flex-shrink-0 ${igActive ? 'text-[#B88A2E]' : 'text-[#737373]'}`}
+                        />
+                        {(!collapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
+                      </NavLink>
+                      {(!collapsed || mobileOpen) && (
+                        <button
+                          type="button"
+                          onClick={() => setInstagramMenuOpen((prev) => !prev)}
+                          className="p-0.5 rounded hover:bg-[#F5EBD3] text-[#8C671D] transition-transform"
+                          aria-label="Toggle Instagram Automation submenu"
+                        >
+                          <ChevronDown
+                            size={15}
+                            className={`transition-transform duration-200 ${
+                              instagramMenuOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      )}
+                    </div>
+
+                    {(!collapsed || mobileOpen) && instagramMenuOpen && (
+                      <div className="ml-4 pl-3 border-l border-[#E8E2D5] space-y-0.5 py-1">
+                        {igChildren.map((sub) => {
+                          const subActive = location.pathname === sub.path;
+                          return (
+                            <NavLink
+                              key={sub.path}
+                              to={sub.path}
+                              onClick={handleNavClick}
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                                subActive
+                                  ? 'bg-[#0F172A] text-[#DEC07A] shadow-sm'
+                                  : 'text-[#667085] hover:text-[#182230] hover:bg-[#FCF8EF]'
+                              }`}
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-60 flex-shrink-0" />
+                              <span className="truncate">{sub.label}</span>
+                            </NavLink>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
 
               if (item.key === 'site_visits') {
                 const gpsChildren = !isReferrals
