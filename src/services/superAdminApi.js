@@ -2,8 +2,8 @@ import axios from 'axios';
 import { message } from 'antd';
 
 const superAdminApi = axios.create({
-  baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:5000/api') + '/superadmin',
-    // baseURL: (import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api') + '/superadmin',
+  // baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:5000/api') + '/superadmin',
+    baseURL: (import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api') + '/superadmin',
 
   timeout: 15000,
   headers: {

@@ -495,7 +495,7 @@ export const OwnersList = () => {
         <div className="pl-2">
           <h2 className="text-xl font-black text-slate-900 m-0">Real Estate Owners & Businesses</h2>
           <p className="text-xs text-slate-500 mt-1 m-0 font-medium">
-            Manage registered SaaS tenants, business profiles, 60-day evaluation status, and account lifecycle
+            Manage registered SaaS tenants, business profiles, 30-day free trial status, and account lifecycle
           </p>
         </div>
 
@@ -550,7 +550,7 @@ export const OwnersList = () => {
             className="flex-1 sm:w-40 font-semibold min-w-[140px]"
             options={[
               { value: '', label: 'All Subscriptions' },
-              { value: 'trial', label: '60-Day Trial' },
+              { value: 'trial', label: 'Free Trial' },
               { value: 'active', label: 'Paid Active' },
               { value: 'expired', label: 'Expired' },
             ]}

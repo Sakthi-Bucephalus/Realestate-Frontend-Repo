@@ -35,9 +35,25 @@ export const Register = () => {
   const [registeredName, setRegisteredName] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [trialDays, setTrialDays] = useState(30);
 
   const [form] = Form.useForm();
   const otpRefs = useRef([]);
+
+  useEffect(() => {
+    let mounted = true;
+    api
+      .get('/subscription/public-config')
+      .then((res) => {
+        if (mounted && res.data?.data?.freeTrialDays) {
+          setTrialDays(Number(res.data.data.freeTrialDays) || 30);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Cooldown countdown timer
   useEffect(() => {
@@ -101,7 +117,7 @@ export const Register = () => {
       });
 
       if (res.data.success) {
-        message.success('Account successfully registered! 60-Day Trial Activated.');
+        message.success(`Account successfully registered! ${trialDays}-Day Free Trial Activated.`);
         if (res.data.token) {
           localStorage.setItem('estateflow_token', res.data.token);
           localStorage.setItem('estateflow_user', JSON.stringify(res.data.user));
@@ -274,7 +290,7 @@ export const Register = () => {
               </div>
             </div>
 
-            {/* rotating 60-day stamp */}
+            {/* rotating trial stamp */}
             <div className="lv-stamp">
               <svg viewBox="0 0 150 150" width="100%" height="100%">
                 <defs>
@@ -287,13 +303,13 @@ export const Register = () => {
                 <g className="lv-stamp-ring">
                   <text fill="#F0D58A" fontSize="12.5" fontWeight="800" letterSpacing="1">
                     <textPath href="#lvCircle" textLength="355" lengthAdjust="spacing">
-                      60 DAYS FREE TRIAL • 60 DAYS FREE TRIAL •
+                      {`${trialDays} DAYS FREE TRIAL • ${trialDays} DAYS FREE TRIAL •`}
                     </textPath>
                   </text>
                 </g>
                 <circle cx="75" cy="75" r="42" fill="url(#lvGold)" />
                 <text x="75" y="83" textAnchor="middle" fontSize="40" fontWeight="800"
-                  fill="#1A1405" fontFamily="'Bricolage Grotesque', sans-serif" letterSpacing="-2">60</text>
+                  fill="#1A1405" fontFamily="'Bricolage Grotesque', sans-serif" letterSpacing="-2">{trialDays}</text>
                 <text x="75" y="99" textAnchor="middle" fontSize="11" fontWeight="800"
                   fill="#1A1405" letterSpacing="1.5">DAYS FREE</text>
               </svg>
@@ -322,7 +338,7 @@ export const Register = () => {
               <>
                 <div className="lv-trial">
                   <Sparkles size={14} />
-                  60-Day Free Trial Included
+                  {trialDays}-Day Free Trial Included
                 </div>
 
                 <h2 className="lv-h2">Register your real estate business</h2>

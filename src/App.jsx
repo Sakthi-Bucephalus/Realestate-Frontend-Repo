@@ -46,6 +46,7 @@ import { EmployeesList } from './pages/employees/EmployeesList';
 import { ReportsPage } from './pages/reports/ReportsPage';
 import { NotificationsPage } from './pages/notifications/NotificationsPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
+import { SubscriptionPage } from './pages/subscription/SubscriptionPage';
 
 // Super Admin Imports
 import { useSuperAdminAuth } from './context/SuperAdminAuthContext';
@@ -58,10 +59,20 @@ import { SuperAdminResetPassword } from './pages/superadmin/auth/SuperAdminReset
 import { SuperAdminDashboard } from './pages/superadmin/dashboard/SuperAdminDashboard';
 import { OwnersList } from './pages/superadmin/owners/OwnersList';
 import { OwnerDetail360 } from './pages/superadmin/owners/OwnerDetail360';
+import { UserOnboardingPage } from './pages/superadmin/owners/UserOnboardingPage';
+import { PaidUsersPage } from './pages/superadmin/owners/PaidUsersPage';
+import { FreeTrialUsersPage } from './pages/superadmin/owners/FreeTrialUsersPage';
 import { SubscriptionsList } from './pages/superadmin/subscriptions/SubscriptionsList';
 import { ManualPaymentsList } from './pages/superadmin/payments/ManualPaymentsList';
+import { SubscriptionSettingsPage } from './pages/superadmin/settings/SubscriptionSettingsPage';
 import { FeatureManagementPage } from './pages/superadmin/features/FeatureManagementPage';
 import { MetaMonitoringPage } from './pages/superadmin/meta/MetaMonitoringPage';
+import { InstagramMonitoringPage } from './pages/superadmin/monitoring/InstagramMonitoringPage';
+import { FacebookMonitoringPage } from './pages/superadmin/monitoring/FacebookMonitoringPage';
+import { AutomationMonitoringPage } from './pages/superadmin/monitoring/AutomationMonitoringPage';
+import { IntegrationHealthPage } from './pages/superadmin/monitoring/IntegrationHealthPage';
+import { NotificationCenterPage } from './pages/superadmin/notifications/NotificationCenterPage';
+import { NotificationSettingsPage } from './pages/superadmin/notifications/NotificationSettingsPage';
 import { RevenueAnalyticsPage } from './pages/superadmin/revenue/RevenueAnalyticsPage';
 import { ReportsPage as SuperAdminReportsPage } from './pages/superadmin/reports/ReportsPage';
 import { ActivityLogsPage } from './pages/superadmin/audit/ActivityLogsPage';
@@ -501,6 +512,7 @@ export const App = () => {
             </ModuleGuard>
           }
         />
+        <Route path="/subscription" element={<SubscriptionPage />} />
       </Route>
 
       {/* Super Admin Public Auth Routes */}
@@ -524,10 +536,20 @@ export const App = () => {
         <Route path="dashboard" element={<SuperAdminDashboard />} />
         <Route path="owners" element={<OwnersList />} />
         <Route path="owners/:id" element={<OwnerDetail360 />} />
+        <Route path="paid-users" element={<PaidUsersPage />} />
+        <Route path="trial-users" element={<FreeTrialUsersPage />} />
+        <Route path="onboarding" element={<UserOnboardingPage />} />
         <Route path="subscriptions" element={<SubscriptionsList />} />
         <Route path="payments" element={<ManualPaymentsList />} />
+        <Route path="settings/subscription" element={<SubscriptionSettingsPage />} />
         <Route path="features" element={<FeatureManagementPage />} />
         <Route path="meta" element={<MetaMonitoringPage />} />
+        <Route path="monitoring/instagram" element={<InstagramMonitoringPage />} />
+        <Route path="monitoring/facebook" element={<FacebookMonitoringPage />} />
+        <Route path="monitoring/automations" element={<AutomationMonitoringPage />} />
+        <Route path="monitoring/health" element={<IntegrationHealthPage />} />
+        <Route path="notifications" element={<NotificationCenterPage />} />
+        <Route path="settings/notifications" element={<NotificationSettingsPage />} />
         <Route path="revenue" element={<RevenueAnalyticsPage />} />
         <Route path="reports" element={<SuperAdminReportsPage />} />
         <Route path="audit-logs" element={<ActivityLogsPage />} />

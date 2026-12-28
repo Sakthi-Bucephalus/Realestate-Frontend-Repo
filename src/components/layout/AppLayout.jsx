@@ -1,12 +1,26 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
+import { useAuth } from '../../context/AuthContext';
 
 export const AppLayout = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user } = useAuth();
+  const location = useLocation();
+
+  const subscription = user?.subscription;
+  const isSubscriptionLocked = Boolean(
+    subscription?.globalSubscriptionEnforcement &&
+    subscription?.isExpired &&
+    location.pathname !== '/subscription'
+  );
+
+  if (isSubscriptionLocked) {
+    return <Navigate to="/subscription" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F8F6] text-[#262626] overflow-x-hidden">

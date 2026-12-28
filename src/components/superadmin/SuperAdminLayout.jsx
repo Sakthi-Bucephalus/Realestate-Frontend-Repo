@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, NavLink } from 'react-router-dom';
 import { SuperAdminSidebar } from './SuperAdminSidebar';
 import { SuperAdminNavbar } from './SuperAdminNavbar';
+import { SuperAdminNotificationProvider } from '../../context/SuperAdminNotificationContext';
 import {
   LayoutDashboard,
   Building2,
@@ -28,6 +29,7 @@ export const SuperAdminLayout = () => {
   ];
 
   return (
+    <SuperAdminNotificationProvider>
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 selection:bg-amber-100 flex flex-col">
       {/* Sidebar (Desktop Permanent + Mobile Slide-over Drawer) */}
       <SuperAdminSidebar
@@ -113,5 +115,6 @@ export const SuperAdminLayout = () => {
         </button>
       </nav>
     </div>
+    </SuperAdminNotificationProvider>
   );
 };

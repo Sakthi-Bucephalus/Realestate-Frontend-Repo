@@ -154,6 +154,13 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
       icon: Sliders,
       module: 'settings',
     },
+    {
+      key: 'subscription',
+      label: 'Subscription & Plan',
+      path: '/subscription',
+      icon: Receipt,
+      module: 'dashboard',
+    },
   ];
 
   // Filter items by active module and user permission

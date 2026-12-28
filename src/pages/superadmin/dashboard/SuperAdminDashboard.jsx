@@ -462,7 +462,7 @@ const ACCENT_BAR = {
 };
 
 const SUB_ROWS = [
-  { key: 'trial', label: 'Active 60-Day Trials', dot: 'bg-amber-500', bar: 'bg-amber-500' },
+  { key: 'trial', label: 'Active Free Trials', dot: 'bg-amber-500', bar: 'bg-amber-500' },
   { key: 'active', label: 'Paid Subscriptions', dot: 'bg-emerald-500', bar: 'bg-emerald-500' },
   { key: 'expired', label: 'Expired Subscriptions', dot: 'bg-rose-500', bar: 'bg-rose-500' },
   { key: 'suspended', label: 'Suspended Businesses', dot: 'bg-purple-500', bar: 'bg-purple-500' },
@@ -563,7 +563,7 @@ export const SuperAdminDashboard = () => {
               Platform Performance Dashboard
             </h2>
             <p className="text-sm text-slate-300 mt-2 m-0 font-medium max-w-2xl leading-relaxed">
-              Real-time multi-tenant telemetry: monitor 60-day tenant evaluations, incoming UPI/Bank revenues, Meta lead webhook syncs, and administrative audit provenance.
+              Real-time multi-tenant telemetry: monitor 30-day free trials, incoming QR/UPI &amp; Bank revenues, Meta &amp; Instagram integrations, and administrative audit provenance.
             </p>
           </div>
 
@@ -624,12 +624,12 @@ export const SuperAdminDashboard = () => {
               onClick={() => navigate('/superadmin/payments')}
             />
             <KpiCard
-              title="Active 60-Day Trials"
+              title="Active Free Trials"
               value={`${data?.trialOwners || 0} Businesses`}
-              subValue="Evaluation Tier Active"
+              subValue="30-Day Free Trial Active"
               icon={Clock}
               theme="violet"
-              onClick={() => navigate('/superadmin/subscriptions?status=trial')}
+              onClick={() => navigate('/superadmin/trial-users')}
             />
             <KpiCard
               title="Net Retained Capital"
@@ -645,7 +645,7 @@ export const SuperAdminDashboard = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <QuickCard title="Total Tenants" value={data?.totalOwners || 0} hint="Registered Businesses" icon={Building2} theme="slate" onClick={() => navigate('/superadmin/owners')} />
             <QuickCard title="Active Owners" value={data?.activeOwners || 0} hint="Live & Operating" icon={CheckCircle} theme="emerald" onClick={() => navigate('/superadmin/owners?status=active')} />
-            <QuickCard title="In 60D Trial" value={data?.trialOwners || 0} hint="Evaluation Tier" icon={Clock} theme="amber" onClick={() => navigate('/superadmin/subscriptions?status=trial')} />
+            <QuickCard title="In Free Trial" value={data?.trialOwners || 0} hint="Evaluation Tier" icon={Clock} theme="amber" onClick={() => navigate('/superadmin/trial-users')} />
             <QuickCard title="Expired Trials" value={data?.expiredOwners || 0} hint="Needs Plan Activation" icon={AlertCircle} theme="rose" onClick={() => navigate('/superadmin/subscriptions?status=expired')} />
             <QuickCard title="Suspended" value={data?.suspendedOwners || 0} hint="Administrative Lock" icon={XCircle} theme="purple" onClick={() => navigate('/superadmin/owners?status=suspended')} />
             <QuickCard title="Total Staff" value={data?.totalEmployees || 0} hint="Tenant Employees" icon={Users} theme="blue" onClick={() => navigate('/superadmin/owners')} />

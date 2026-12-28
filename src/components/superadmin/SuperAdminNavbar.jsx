@@ -1,11 +1,32 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSuperAdminAuth } from '../../context/SuperAdminAuthContext';
-import { Dropdown } from 'antd';
-import { LogOut, ExternalLink, RefreshCw, Menu } from 'lucide-react';
+import { useSuperAdminNotifications } from '../../context/SuperAdminNotificationContext';
+import { formatDateIST } from '../../utils/assetUrl';
+import { Dropdown, Badge } from 'antd';
+import {
+  LogOut,
+  ExternalLink,
+  RefreshCw,
+  Menu,
+  Bell,
+  Volume2,
+  VolumeX,
+  CheckCheck,
+} from 'lucide-react';
 
 export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
   const { admin, logout } = useSuperAdminAuth();
+  const {
+    notifications,
+    unreadCount,
+    soundPrefs,
+    audioUnlocked,
+    unlockAudio,
+    markAsRead,
+    markAllAsRead,
+  } = useSuperAdminNotifications();
+
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -16,9 +37,19 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
 
   const getPageTitle = (pathname) => {
     if (pathname.includes('/dashboard')) return 'Platform Dashboard';
+    if (pathname.includes('/paid-users')) return 'Paid Users';
+    if (pathname.includes('/trial-users')) return 'Free Trial Users';
+    if (pathname.includes('/onboarding')) return 'User Onboarding';
     if (pathname.includes('/owners')) return 'Business & Owners';
     if (pathname.includes('/subscriptions')) return 'Subscriptions & Trials';
-    if (pathname.includes('/payments')) return 'Manual Payments';
+    if (pathname.includes('/payments')) return 'Payment Requests';
+    if (pathname.includes('/settings/subscription')) return 'Subscription Settings';
+    if (pathname.includes('/settings/notifications')) return 'Notification Settings';
+    if (pathname.includes('/monitoring/instagram')) return 'Instagram Accounts';
+    if (pathname.includes('/monitoring/facebook')) return 'Facebook Accounts & Forms';
+    if (pathname.includes('/monitoring/automations')) return 'Automation Monitoring';
+    if (pathname.includes('/monitoring/health')) return 'Integration Health';
+    if (pathname.includes('/notifications')) return 'Notification Center';
     if (pathname.includes('/features')) return 'Feature Entitlements';
     if (pathname.includes('/meta')) return 'Facebook Lead Ads';
     if (pathname.includes('/revenue')) return 'Revenue Analytics';
@@ -27,6 +58,65 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
     if (pathname.includes('/tickets')) return 'Support Tickets';
     return 'Super Admin Console';
   };
+
+  const notificationDropdown = (
+    <div className="w-80 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+          Notifications ({unreadCount})
+        </span>
+        {unreadCount > 0 && (
+          <button
+            onClick={markAllAsRead}
+            className="text-[11px] font-bold text-amber-700 hover:underline flex items-center gap-1"
+          >
+            <CheckCheck className="w-3.5 h-3.5" /> Mark all read
+          </button>
+        )}
+      </div>
+
+      <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+        {notifications.length === 0 ? (
+          <div className="p-5 text-center text-xs text-slate-400">No notifications yet</div>
+        ) : (
+          notifications.slice(0, 8).map((n) => (
+            <div
+              key={n._id}
+              onClick={async () => {
+                if (!n.isRead) await markAsRead(n._id);
+                if (n.linkUrl) navigate(n.linkUrl);
+              }}
+              className={`p-3 text-xs cursor-pointer hover:bg-amber-50/40 transition-colors ${
+                !n.isRead ? 'bg-amber-50/30 font-semibold' : ''
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-slate-900 truncate">{n.title}</span>
+                {!n.isRead && <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />}
+              </div>
+              <p className="text-[11px] text-slate-600 m-0 mt-0.5 line-clamp-2">{n.message}</p>
+              <span className="text-[10px] text-slate-400 block mt-1">{formatDateIST(n.createdAt, true)}</span>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+        <button
+          onClick={() => navigate('/superadmin/notifications')}
+          className="font-bold text-amber-800 hover:underline"
+        >
+          Open Notification Center &rarr;
+        </button>
+        <button
+          onClick={() => navigate('/superadmin/settings/notifications')}
+          className="text-[11px] font-semibold text-slate-500 hover:text-slate-900"
+        >
+          Sound Settings
+        </button>
+      </div>
+    </div>
+  );
 
   const userMenuItems = [
     {
@@ -66,9 +156,7 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
         collapsed ? 'md:left-20 left-0' : 'md:left-64 left-0'
       }`}
     >
-      {/* Title, Hamburger & Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-        {/* Mobile Hamburger Drawer Trigger */}
         <button
           onClick={() => setMobileOpen(true)}
           className="md:hidden p-2 -ml-1 text-slate-700 hover:text-amber-800 hover:bg-slate-100 rounded-xl transition-colors active:scale-90 shrink-0"
@@ -88,13 +176,45 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
             </span>
           </div>
           <p className="text-[10px] sm:text-[11px] text-slate-500 m-0 font-medium truncate hidden xs:block">
-            LevoraLead Real Estate Operating System
+            LevoraLead Full Control by MR. Sakthivel Rajendran
           </p>
         </div>
       </div>
 
-      {/* Right Controls */}
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        {/* Audio Activation Indicator */}
+        {soundPrefs.soundEnabled && !audioUnlocked ? (
+          <button
+            type="button"
+            onClick={unlockAudio}
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-bold hover:bg-amber-100"
+            title="Click to permit notification sound playback"
+          >
+            <VolumeX className="w-3 h-3" /> Enable Sound
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => navigate('/superadmin/settings/notifications')}
+            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold hover:bg-slate-200"
+            title="Notification Sound Settings"
+          >
+            {soundPrefs.soundEnabled ? <Volume2 className="w-3 h-3 text-emerald-600" /> : <VolumeX className="w-3 h-3" />}
+          </button>
+        )}
+
+        {/* Notification Bell */}
+        <Dropdown dropdownRender={() => notificationDropdown} trigger={['click']} placement="bottomRight">
+          <button
+            className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:text-amber-700 hover:bg-slate-100 transition-colors"
+            title="Notifications"
+          >
+            <Badge count={unreadCount} size="small" overflowCount={99} color="#B88A2E">
+              <Bell className="w-4 h-4 text-slate-700" />
+            </Badge>
+          </button>
+        </Dropdown>
+
         <button
           onClick={() => window.location.reload()}
           className="p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
@@ -105,7 +225,6 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
 
         <div className="h-5 w-px bg-slate-200" />
 
-        {/* Profile Dropdown */}
         <Dropdown menu={{ items: userMenuItems }} trigger={['click']} placement="bottomRight">
           <div className="flex items-center gap-2 p-1 sm:p-1.5 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-200">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-[#D6B46A] to-[#B88A2E] text-white font-black text-xs flex items-center justify-center shadow-md shadow-amber-500/20">

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dropdown, Badge, Avatar } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, Menu, Shield, LogOut, CheckCircle, Building2 } from 'lucide-react';
+import { Bell, Menu, Shield, LogOut, CheckCircle, AlertTriangle, CreditCard } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
@@ -27,6 +27,19 @@ const formatRoleLabel = (role) => {
 export const Navbar = ({ setMobileOpen }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  // Fetch subscription overview for dynamic expiry reminder banner
+  const { data: subOverview } = useQuery({
+    queryKey: ['subscription-status'],
+    queryFn: async () => {
+      const res = await api.get('/subscription/status');
+      return res.data.data;
+    },
+    refetchInterval: 60000,
+  });
+
+  const activeReminder = subOverview?.activeReminder;
+  const isSubExpired = subOverview?.globalSubscriptionEnforcement && subOverview?.isExpired;
 
   // Fetch unread notifications
   const { data: notifData, refetch } = useQuery({
@@ -116,6 +129,15 @@ export const Navbar = ({ setMobileOpen }) => {
     },
     { type: 'divider' },
     {
+      key: 'subscription',
+      label: (
+        <span className="flex items-center gap-2 text-xs font-medium">
+          <CreditCard size={14} className="text-[#B88A2E]" /> Subscription &amp; Billing
+        </span>
+      ),
+      onClick: () => navigate('/subscription'),
+    },
+    {
       key: 'settings',
       label: (
         <span className="flex items-center gap-2 text-xs font-medium">
@@ -137,7 +159,38 @@ export const Navbar = ({ setMobileOpen }) => {
   ];
 
   return (
-    <header className="h-16 bg-white border-b border-[#E8E2D5] flex items-center justify-between px-3 sm:px-6 sticky top-0 z-20 shadow-subtle">
+    <>
+      {isSubExpired && (
+        <div className="bg-rose-600 text-white px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <AlertTriangle size={15} />
+            Your LevoraLead subscription has expired. Renew now to unlock unlimited platform access.
+          </span>
+          <button
+            onClick={() => navigate('/subscription')}
+            className="px-3 py-1 rounded-md bg-white text-rose-700 font-extrabold text-[11px] hover:bg-rose-50"
+          >
+            Renew Subscription
+          </button>
+        </div>
+      )}
+
+      {!isSubExpired && activeReminder && (
+        <div className="bg-[#FCF8EF] border-b border-[#DEC07A] text-[#8C671D] px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <AlertTriangle size={15} className="text-[#B88A2E]" />
+            {activeReminder.message}
+          </span>
+          <button
+            onClick={() => navigate('/subscription')}
+            className="px-3 py-1 rounded-md bg-[#B88A2E] text-white font-extrabold text-[11px] hover:bg-[#8C671D]"
+          >
+            Renew Subscription
+          </button>
+        </div>
+      )}
+
+      <header className="h-16 bg-white border-b border-[#E8E2D5] flex items-center justify-between px-3 sm:px-6 sticky top-0 z-20 shadow-subtle">
       {/* Left: Mobile Drawer Trigger + Brand Logo/Name */}
       <div className="flex items-center space-x-2.5 sm:space-x-3 overflow-hidden">
         <button
@@ -195,5 +248,6 @@ export const Navbar = ({ setMobileOpen }) => {
         </Dropdown>
       </div>
     </header>
+    </>
   );
 };

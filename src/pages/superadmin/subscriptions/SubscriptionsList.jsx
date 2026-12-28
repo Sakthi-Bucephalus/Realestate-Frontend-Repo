@@ -129,7 +129,7 @@ export const SubscriptionsList = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900 m-0">Subscription & Trial Management</h2>
           <p className="text-xs text-slate-500 mt-1 m-0">
-            Track 60-day tenant trials, extend access, expire evaluation tiers, and activate production subscriptions
+            Track free trials, extend access, expire evaluation tiers, and activate production subscriptions
           </p>
         </div>
 
@@ -162,7 +162,7 @@ export const SubscriptionsList = () => {
           className="w-48"
           options={[
             { value: '', label: 'All Statuses' },
-            { value: 'trial', label: 'Active Trial (60-Day)' },
+            { value: 'trial', label: 'Active Free Trial' },
             { value: 'active', label: 'Paid Active' },
             { value: 'expired', label: 'Expired' },
             { value: 'suspended', label: 'Suspended' },

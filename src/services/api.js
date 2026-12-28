@@ -2,9 +2,9 @@ import axios from 'axios';
 import { message } from 'antd';
 
 const api = axios.create({
-  // baseURL: import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api',
 
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  // baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
@@ -50,10 +50,14 @@ api.interceptors.response.use(
           window.location.href = '/login';
         }
       }
-    } else if (status === 403 && data?.message?.includes('deactivated')) {
+    } else if (status === 403 && data?.code === 'SUBSCRIPTION_EXPIRED') {
+      if (!window.location.pathname.startsWith('/subscription')) {
+        window.location.href = '/subscription';
+      }
+    } else if (status === 403 && (data?.message?.includes('deactivated') || data?.message?.includes('restricted by Platform Administration'))) {
       localStorage.removeItem('estateflow_token');
       localStorage.removeItem('estateflow_user');
-      message.error(data.message || 'Your account has been deactivated.');
+      message.error(data.message || 'Your account access has been restricted.');
       window.location.href = '/login';
     }
 
