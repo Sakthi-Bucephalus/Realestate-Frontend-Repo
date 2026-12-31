@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { resolveAssetUrl, formatDateIST, formatCurrencyINR } from '../../utils/assetUrl';
+import { GooglePayLogo, PhonePeLogo, PaytmLogo } from '../../components/common/BrandIcons';
+import { playSuccessSound, playFailureSound } from '../../utils/notificationSound';
 import {
   QrCode,
   CreditCard,
@@ -25,6 +27,7 @@ export const SubscriptionPage = () => {
   const [utr, setUtr] = useState('');
   const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('UPI');
+  const [upiApp, setUpiApp] = useState('Google Pay');
   const [notes, setNotes] = useState('');
   const [proofPreview, setProofPreview] = useState('');
   const [proofMime, setProofMime] = useState('');
@@ -81,16 +84,22 @@ export const SubscriptionPage = () => {
 
     try {
       setSubmitting(true);
+      const formattedNotes =
+        paymentMethod === 'UPI' && upiApp
+          ? [upiApp ? `Paid via ${upiApp}` : '', notes].filter(Boolean).join(' — ')
+          : notes;
+
       const res = await api.post('/subscription/payment-request', {
         transactionReference: utr.trim(),
         amount: amount || overview?.planConfig?.price,
         paymentMethod,
-        notes,
+        notes: formattedNotes,
         paymentProofBase64: proofPreview,
         paymentProofMime: proofMime,
       });
 
       if (res.data.success) {
+        playSuccessSound();
         message.success(res.data.message);
         setUtr('');
         setNotes('');
@@ -100,6 +109,7 @@ export const SubscriptionPage = () => {
         if (refreshUser) refreshUser();
       }
     } catch (err) {
+      playFailureSound();
       message.error(err.response?.data?.message || 'Failed to submit payment request');
     } finally {
       setSubmitting(false);
@@ -289,6 +299,40 @@ export const SubscriptionPage = () => {
               </div>
             )}
           </div>
+
+          {/* Supported UPI Payment Apps */}
+          <div className="pt-1">
+            <span className="block text-[11px] font-bold text-[#737373] uppercase tracking-wider mb-2">
+              Supported UPI Apps (Scan QR above &amp; enter UTR)
+            </span>
+            <div className="grid grid-cols-3 gap-2.5">
+              {[
+                { id: 'Google Pay', Logo: GooglePayLogo },
+                { id: 'PhonePe', Logo: PhonePeLogo },
+                { id: 'Paytm', Logo: PaytmLogo },
+              ].map(({ id, Logo }) => {
+                const selected = paymentMethod === 'UPI' && upiApp === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setPaymentMethod('UPI');
+                      setUpiApp(id);
+                    }}
+                    className={`h-12 px-2 rounded-xl border flex items-center justify-center bg-white transition-all ${
+                      selected
+                        ? 'border-[#B88A2E] ring-2 ring-[#B88A2E]/25 shadow-gold-sm'
+                        : 'border-[#E8E2D5] hover:border-[#DEC07A]'
+                    }`}
+                    title={`Pay with ${id}`}
+                  >
+                    <Logo className="h-7 w-auto" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Right: Submit UTR & Proof */}
@@ -330,20 +374,65 @@ export const SubscriptionPage = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-bold text-[#262626] mb-1">Payment Method</label>
-                  <Select
-                    value={paymentMethod}
-                    onChange={setPaymentMethod}
-                    className="w-full h-10"
-                    options={[
-                      { value: 'UPI', label: 'UPI / QR Code' },
-                      { value: 'Bank Transfer', label: 'Bank Transfer (NEFT/IMPS)' },
-                      { value: 'Other', label: 'Other' },
-                    ]}
-                  />
+                  <label className="block font-bold text-[#262626] mb-1.5">Select Payment Method</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {[
+                      { key: 'Google Pay', method: 'UPI', app: 'Google Pay', Logo: GooglePayLogo },
+                      { key: 'PhonePe', method: 'UPI', app: 'PhonePe', Logo: PhonePeLogo },
+                      { key: 'Paytm', method: 'UPI', app: 'Paytm', Logo: PaytmLogo },
+                    ].map(({ key, method, app, Logo }) => {
+                      const active = paymentMethod === 'UPI' && upiApp === app;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            setPaymentMethod(method);
+                            setUpiApp(app);
+                          }}
+                          className={`h-11 px-2 rounded-lg border flex items-center justify-center bg-white transition-all ${
+                            active
+                              ? 'border-[#B88A2E] ring-2 ring-[#B88A2E]/25 bg-[#FCF8EF]'
+                              : 'border-[#E8E2D5] hover:border-[#DEC07A]'
+                          }`}
+                        >
+                          <Logo className="h-6 w-auto" />
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod('Bank Transfer');
+                        setUpiApp('');
+                      }}
+                      className={`h-11 px-2.5 rounded-lg border text-[11px] font-bold transition-all ${
+                        paymentMethod === 'Bank Transfer'
+                          ? 'border-[#B88A2E] ring-2 ring-[#B88A2E]/25 bg-[#FCF8EF] text-[#8C671D]'
+                          : 'border-[#E8E2D5] bg-white text-[#525252] hover:border-[#DEC07A]'
+                      }`}
+                    >
+                      Bank Transfer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod('Other');
+                        setUpiApp('');
+                      }}
+                      className={`h-11 px-2.5 rounded-lg border text-[11px] font-bold transition-all ${
+                        paymentMethod === 'Other'
+                          ? 'border-[#B88A2E] ring-2 ring-[#B88A2E]/25 bg-[#FCF8EF] text-[#8C671D]'
+                          : 'border-[#E8E2D5] bg-white text-[#525252] hover:border-[#DEC07A]'
+                      }`}
+                    >
+                      Other UPI
+                    </button>
+                  </div>
                 </div>
+
                 <div>
                   <label className="block font-bold text-[#262626] mb-1">Payment Proof (Screenshot)</label>
                   <label className="h-10 px-3 rounded-lg border border-dashed border-[#DEC07A] bg-[#FCF8EF] text-[#8C671D] font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-[#F5EBD3] transition-colors truncate">

@@ -21,7 +21,8 @@ export default defineConfig({
         secure: false,
       },
       '/uploads': {
-        target: 'http://localhost:5000',
+        // target: 'http://localhost:5000',
+        target: 'https://api.levoralead.in',
         changeOrigin: true,
         secure: false,
       },

@@ -1,405 +1,18 @@
-// import React, { useState, useEffect } from 'react';
-// import { useNavigate } from 'react-router-dom';
-// import superAdminApi from '../../../services/superAdminApi';
-// import { StatusBadge } from '../../../components/superadmin/StatusBadge';
-// import { ConfirmModal } from '../../../components/superadmin/ConfirmModal';
-// import {
-//   Search,
-//   Filter,
-//   Eye,
-//   Ban,
-//   CheckCircle,
-//   FileSpreadsheet,
-//   Building2,
-//   RefreshCw,
-//   ExternalLink,
-//   ChevronLeft,
-//   ChevronRight,
-//   Receipt,
-//   Sparkles,
-// } from 'lucide-react';
-// import { Input, Select, Spin, message } from 'antd';
-
-// export const OwnersList = () => {
-//   const [owners, setOwners] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [search, setSearch] = useState('');
-//   const [status, setStatus] = useState('');
-//   const [subscriptionStatus, setSubscriptionStatus] = useState('');
-//   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
-
-//   // Action modal state
-//   const [selectedOwner, setSelectedOwner] = useState(null);
-//   const [modalAction, setModalAction] = useState(null); // 'block' | 'unblock'
-//   const [actionLoading, setActionLoading] = useState(false);
-
-//   const navigate = useNavigate();
-
-//   const fetchOwners = async (page = 1) => {
-//     try {
-//       setLoading(true);
-//       const params = new URLSearchParams({
-//         page: String(page),
-//         limit: String(pagination.limit),
-//         search,
-//         status,
-//         subscriptionStatus,
-//       });
-
-//       const res = await superAdminApi.get(`/owners?${params.toString()}`);
-//       if (res.data.success) {
-//         setOwners(res.data.data);
-//         setPagination(res.data.pagination);
-//       }
-//     } catch (err) {
-//       message.error(err.response?.data?.message || 'Failed to fetch owners list');
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   useEffect(() => {
-//     fetchOwners(1);
-//   }, [status, subscriptionStatus]);
-
-//   const handleSearchSubmit = (e) => {
-//     e.preventDefault();
-//     fetchOwners(1);
-//   };
-
-//   const handleStatusToggleConfirm = async (reason) => {
-//     if (!selectedOwner || !modalAction) return;
-
-//     try {
-//       setActionLoading(true);
-//       const res = await superAdminApi.patch(`/owners/${selectedOwner.id}/status`, {
-//         action: modalAction,
-//         reason,
-//       });
-
-//       if (res.data.success) {
-//         message.success(res.data.message);
-//         setSelectedOwner(null);
-//         setModalAction(null);
-//         fetchOwners(pagination.page);
-//       }
-//     } catch (err) {
-//       message.error(err.response?.data?.message || 'Failed to update owner status');
-//     } finally {
-//       setActionLoading(false);
-//     }
-//   };
-
-//   const handleExportCsv = () => {
-//     const token = localStorage.getItem('levoralead_superadmin_token');
-//     const exportUrl = `${superAdminApi.defaults.baseURL}/reports/owners/export?token=${token}`;
-//     window.open(exportUrl, '_blank');
-//   };
-
-//   // Avatar gradient generator
-//   const getAvatarGradient = (name = '') => {
-//     const gradients = [
-//       'from-amber-500 to-amber-600',
-//       'from-indigo-500 to-purple-600',
-//       'from-emerald-500 to-teal-600',
-//       'from-blue-500 to-cyan-600',
-//       'from-rose-500 to-pink-600',
-//     ];
-//     const charCode = name.charCodeAt(0) || 0;
-//     return gradients[charCode % gradients.length];
-//   };
-
-//   return (
-//     <div className="space-y-6">
-//       {/* Top Header Card */}
-//       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
-//         <div>
-//           <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-[10px] font-bold uppercase tracking-wider mb-1.5">
-//             <Building2 className="w-3 h-3 text-blue-600" /> Tenant Operations
-//           </div>
-//           <h2 className="text-xl font-black text-slate-900 m-0">Real Estate Owners & Businesses</h2>
-//           <p className="text-xs text-slate-500 mt-1 m-0 font-medium">
-//             Manage registered SaaS tenants, business profiles, 60-day evaluation status, and account lifecycle
-//           </p>
-//         </div>
-
-//         <div className="flex items-center gap-3">
-//           <button
-//             onClick={handleExportCsv}
-//             className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-amber-700 hover:border-amber-300 text-xs font-bold flex items-center gap-2 transition-all shadow-xs"
-//           >
-//             <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Export CSV
-//           </button>
-
-//           <button
-//             onClick={() => fetchOwners(pagination.page)}
-//             className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:text-amber-700 hover:border-amber-300 transition-all shadow-xs"
-//             title="Refresh List"
-//           >
-//             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-600' : ''}`} />
-//           </button>
-//         </div>
-//       </div>
-
-//       {/* Filter Bar */}
-//       <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-//         <form onSubmit={handleSearchSubmit} className="w-full md:w-96 relative">
-//           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-//           <input
-//             type="text"
-//             value={search}
-//             onChange={(e) => setSearch(e.target.value)}
-//             placeholder="Search by business, owner name, or email..."
-//             className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#B88A2E] focus:ring-1 focus:ring-[#B88A2E] transition-colors"
-//           />
-//         </form>
-
-//         <div className="flex items-center gap-2.5 sm:gap-3 w-full md:w-auto flex-wrap">
-//           <Select
-//             value={status}
-//             onChange={(val) => setStatus(val)}
-//             placeholder="Account Status"
-//             className="flex-1 sm:w-36 font-semibold min-w-[130px]"
-//             options={[
-//               { value: '', label: 'All Accounts' },
-//               { value: 'active', label: 'Active Only' },
-//               { value: 'suspended', label: 'Suspended Only' },
-//             ]}
-//           />
-
-//           <Select
-//             value={subscriptionStatus}
-//             onChange={(val) => setSubscriptionStatus(val)}
-//             placeholder="Subscription"
-//             className="flex-1 sm:w-40 font-semibold min-w-[140px]"
-//             options={[
-//               { value: '', label: 'All Subscriptions' },
-//               { value: 'trial', label: '60-Day Trial' },
-//               { value: 'active', label: 'Paid Active' },
-//               { value: 'expired', label: 'Expired' },
-//             ]}
-//           />
-//         </div>
-//       </div>
-
-//       {/* Data Table with World-Class Aesthetics */}
-//       <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
-//         <div className="overflow-x-auto">
-//           <table className="w-full text-left text-xs text-slate-700">
-//             <thead className="bg-slate-50/90 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200 font-black">
-//               <tr>
-//                 <th className="px-5 py-3.5">Business & Owner</th>
-//                 <th className="px-4 py-3.5">Contact</th>
-//                 <th className="px-4 py-3.5">Account Status</th>
-//                 <th className="px-4 py-3.5">Subscription</th>
-//                 <th className="px-4 py-3.5 text-center">Remaining</th>
-//                 <th className="px-4 py-3.5 text-center">Staff</th>
-//                 <th className="px-4 py-3.5">Facebook Meta</th>
-//                 <th className="px-4 py-3.5 text-right">Total Revenue</th>
-//                 <th className="px-5 py-3.5 text-center">Actions</th>
-//               </tr>
-//             </thead>
-//             <tbody className="divide-y divide-slate-100">
-//               {loading ? (
-//                 <tr>
-//                   <td colSpan={9} className="py-16 text-center text-slate-400 font-bold">
-//                     <Spin />
-//                     <p className="mt-2 text-xs">Loading Owners Directory...</p>
-//                   </td>
-//                 </tr>
-//               ) : owners.length === 0 ? (
-//                 <tr>
-//                   <td colSpan={9} className="py-16 text-center text-slate-400">
-//                     <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-//                     <p className="font-bold text-slate-700 m-0">No Owner records found</p>
-//                     <p className="text-xs text-slate-400 m-0 mt-1">Try modifying search or filter criteria</p>
-//                   </td>
-//                 </tr>
-//               ) : (
-//                 owners.map((owner) => (
-//                   <tr key={owner.id} className="hover:bg-slate-50/90 transition-colors group">
-//                     {/* Business & Owner with Colorful Gradient Avatar */}
-//                     <td className="px-5 py-4">
-//                       <div className="flex items-center gap-3">
-//                         <div
-//                           className={`w-9 h-9 rounded-xl bg-gradient-to-br ${getAvatarGradient(
-//                             owner.businessName
-//                           )} text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs`}
-//                         >
-//                           {owner.businessName.charAt(0).toUpperCase()}
-//                         </div>
-//                         <div>
-//                           <div
-//                             className="font-bold text-slate-900 hover:text-amber-700 cursor-pointer transition-colors"
-//                             onClick={() => navigate(`/superadmin/owners/${owner.id}`)}
-//                           >
-//                             {owner.businessName}
-//                           </div>
-//                           <div className="text-[11px] text-amber-800 font-semibold mt-0.5">
-//                             {owner.ownerName}
-//                           </div>
-//                         </div>
-//                       </div>
-//                     </td>
-
-//                     {/* Contact */}
-//                     <td className="px-4 py-4">
-//                       <div className="text-slate-800 font-medium">{owner.email}</div>
-//                       <div className="text-[11px] text-slate-400 font-mono">{owner.phone || 'No phone'}</div>
-//                     </td>
-
-//                     {/* Account Status */}
-//                     <td className="px-4 py-4">
-//                       <StatusBadge status={owner.isActive ? 'active' : 'suspended'} />
-//                     </td>
-
-//                     {/* Subscription Status */}
-//                     <td className="px-4 py-4">
-//                       <StatusBadge status={owner.subscriptionStatus} />
-//                       <div className="text-[10px] text-slate-500 mt-1 uppercase font-bold tracking-wider">
-//                         {owner.planName}
-//                       </div>
-//                     </td>
-
-//                     {/* Remaining Days with visual urgency */}
-//                     <td className="px-4 py-4 text-center">
-//                       <span
-//                         className={`inline-block px-2 py-0.5 rounded-md font-bold text-xs ${
-//                           owner.remainingDays <= 5
-//                             ? 'bg-rose-50 text-rose-700 border border-rose-200 animate-pulse'
-//                             : 'bg-slate-50 text-slate-800 border border-slate-200'
-//                         }`}
-//                       >
-//                         {owner.remainingDays}d
-//                       </span>
-//                     </td>
-
-//                     {/* Staff Count */}
-//                     <td className="px-4 py-4 text-center font-bold text-slate-800">
-//                       <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs">
-//                         {owner.totalEmployees}
-//                       </span>
-//                     </td>
-
-//                     {/* Facebook Meta Status */}
-//                     <td className="px-4 py-4">
-//                       <StatusBadge status={owner.facebookStatus} />
-//                     </td>
-
-//                     {/* Total Paid Revenue */}
-//                     <td className="px-4 py-4 text-right font-black text-emerald-600 text-sm">
-//                       ₹{(owner.totalPaidAmount || 0).toLocaleString('en-IN')}
-//                     </td>
-
-//                     {/* Actions with Vivid Buttons */}
-//                     <td className="px-5 py-4">
-//                       <div className="flex items-center justify-center gap-2">
-//                         <button
-//                           onClick={() => navigate(`/superadmin/owners/${owner.id}`)}
-//                           className="p-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-xs"
-//                           title="View 360 Business Details"
-//                         >
-//                           <Eye className="w-3.5 h-3.5" />
-//                         </button>
-
-//                         <button
-//                           onClick={() => navigate(`/superadmin/payments?action=record&ownerId=${owner.id}`)}
-//                           className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-xs"
-//                           title="Record Payment"
-//                         >
-//                           <Receipt className="w-3.5 h-3.5" />
-//                         </button>
-
-//                         {owner.isActive ? (
-//                           <button
-//                             onClick={() => {
-//                               setSelectedOwner(owner);
-//                               setModalAction('block');
-//                             }}
-//                             className="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition-colors shadow-xs"
-//                             title="Suspend Owner Account"
-//                           >
-//                             <Ban className="w-3.5 h-3.5" />
-//                           </button>
-//                         ) : (
-//                           <button
-//                             onClick={() => {
-//                               setSelectedOwner(owner);
-//                               setModalAction('unblock');
-//                             }}
-//                             className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-xs"
-//                             title="Reactivate Owner Account"
-//                           >
-//                             <CheckCircle className="w-3.5 h-3.5" />
-//                           </button>
-//                         )}
-//                       </div>
-//                     </td>
-//                   </tr>
-//                 ))
-//               )}
-//             </tbody>
-//           </table>
-//         </div>
-
-//         {/* Pagination Footer */}
-//         <div className="p-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
-//           <span>
-//             Showing page <strong className="text-slate-900">{pagination.page}</strong> of{' '}
-//             <strong className="text-slate-900">{pagination.totalPages}</strong> ({pagination.total} Total Owners)
-//           </span>
-
-//           <div className="flex items-center gap-2">
-//             <button
-//               onClick={() => fetchOwners(pagination.page - 1)}
-//               disabled={pagination.page <= 1 || loading}
-//               className="p-1.5 rounded-lg bg-white border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition-colors shadow-xs"
-//             >
-//               <ChevronLeft className="w-4 h-4" />
-//             </button>
-//             <button
-//               onClick={() => fetchOwners(pagination.page + 1)}
-//               disabled={pagination.page >= pagination.totalPages || loading}
-//               className="p-1.5 rounded-lg bg-white border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition-colors shadow-xs"
-//             >
-//               <ChevronRight className="w-4 h-4" />
-//             </button>
-//           </div>
-//         </div>
-//       </div>
-
-//       {/* Confirmation Modal */}
-//       {selectedOwner && modalAction && (
-//         <ConfirmModal
-//           open={!!selectedOwner}
-//           title={modalAction === 'block' ? `Suspend "${selectedOwner.businessName}"?` : `Reactivate "${selectedOwner.businessName}"?`}
-//           content={
-//             modalAction === 'block'
-//               ? 'Suspending this business will immediately terminate all active employee and owner sessions. The tenant will be locked out until explicitly reactivated.'
-//               : 'Reactivating this business will restore login access for the Owner and associated employees.'
-//           }
-//           confirmText={modalAction === 'block' ? 'Suspend Account' : 'Reactivate Account'}
-//           isDanger={modalAction === 'block'}
-//           requireReason={true}
-//           loading={actionLoading}
-//           onConfirm={handleStatusToggleConfirm}
-//           onCancel={() => {
-//             setSelectedOwner(null);
-//             setModalAction(null);
-//           }}
-//         />
-//       )}
-//     </div>
-//   );
-// };
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import superAdminApi from '../../../services/superAdminApi';
+import { ProfileAvatar } from '../../../components/common/ProfileAvatar';
 import { StatusBadge } from '../../../components/superadmin/StatusBadge';
 import { ConfirmModal } from '../../../components/superadmin/ConfirmModal';
+import { DateFilterBar } from '../../../components/superadmin/DateFilterBar';
+import { formatDateIST } from '../../../utils/assetUrl';
+import { playSuccessSound, playFailureSound } from '../../../utils/notificationSound';
 import {
   Search,
   Eye,
+  Users,
+  ShieldCheck,
+  Receipt,
   Ban,
   CheckCircle,
   FileSpreadsheet,
@@ -407,60 +20,104 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
-  Receipt,
+  ArrowUpDown,
 } from 'lucide-react';
-import { Select, Spin, message } from 'antd';
+import { Select, Skeleton, Alert, Empty, message } from 'antd';
 
 export const OwnersList = () => {
-  const [owners, setOwners] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [subscriptionStatus, setSubscriptionStatus] = useState('');
-  const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
-
-  // Action modal state
-  const [selectedOwner, setSelectedOwner] = useState(null);
-  const [modalAction, setModalAction] = useState(null); // 'block' | 'unblock'
-  const [actionLoading, setActionLoading] = useState(false);
-
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const fetchOwners = async (page = 1) => {
-    try {
-      setLoading(true);
+  const [owners, setOwners] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState(searchParams.get('status') || '');
+  const [subscriptionStatus, setSubscriptionStatus] = useState(searchParams.get('subscriptionStatus') || '');
+  const [datePreset, setDatePreset] = useState('all_time');
+  const [month, setMonth] = useState(new Date().getMonth() + 1);
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [customError, setCustomError] = useState('');
+  const [sortBy, setSortBy] = useState('createdAt');
+  const [sortOrder, setSortOrder] = useState('desc');
+  const [limit, setLimit] = useState(10);
+  const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
+
+  const [selectedOwner, setSelectedOwner] = useState(null);
+  const [modalAction, setModalAction] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const buildQueryParams = useCallback(
+    (page = 1) => {
       const params = new URLSearchParams({
         page: String(page),
-        limit: String(pagination.limit),
+        limit: String(limit),
         search,
         status,
         subscriptionStatus,
+        datePreset,
+        sortBy,
+        sortOrder,
       });
-
-      const res = await superAdminApi.get(`/owners?${params.toString()}`);
-      if (res.data.success) {
-        setOwners(res.data.data);
-        setPagination(res.data.pagination);
+      if (datePreset === 'monthly') {
+        params.set('month', String(month));
+        params.set('year', String(year));
       }
-    } catch (err) {
-      message.error(err.response?.data?.message || 'Failed to fetch owners list');
-    } finally {
-      setLoading(false);
-    }
-  };
+      if (datePreset === 'custom' && fromDate && toDate) {
+        params.set('fromDate', fromDate);
+        params.set('toDate', toDate);
+      }
+      return params;
+    },
+    [limit, search, status, subscriptionStatus, datePreset, month, year, fromDate, toDate, sortBy, sortOrder]
+  );
+
+  const fetchOwners = useCallback(
+    async (page = 1) => {
+      if (datePreset === 'custom' && (!fromDate || !toDate)) return;
+      try {
+        setLoading(true);
+        setErrorMsg('');
+        const params = buildQueryParams(page);
+        const res = await superAdminApi.get(`/owners?${params.toString()}`);
+        if (res.data?.success) {
+          setOwners(res.data.data || []);
+          setPagination(res.data.pagination || { page: 1, limit, total: 0, totalPages: 1 });
+        }
+      } catch (err) {
+        setErrorMsg(err.response?.data?.message || 'Failed to fetch Owner accounts.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [buildQueryParams, datePreset, fromDate, toDate, limit]
+  );
 
   useEffect(() => {
-    fetchOwners(1);
-  }, [status, subscriptionStatus]);
+    if (datePreset !== 'custom') {
+      fetchOwners(1);
+    }
+  }, [status, subscriptionStatus, datePreset, month, year, sortBy, sortOrder, limit]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     fetchOwners(1);
   };
 
+  const handleToggleSort = (field) => {
+    if (sortBy === field) {
+      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(field);
+      setSortOrder('asc');
+    }
+  };
+
   const handleStatusToggleConfirm = async (reason) => {
     if (!selectedOwner || !modalAction) return;
-
     try {
       setActionLoading(true);
       const res = await superAdminApi.patch(`/owners/${selectedOwner.id}/status`, {
@@ -468,13 +125,15 @@ export const OwnersList = () => {
         reason,
       });
 
-      if (res.data.success) {
+      if (res.data?.success) {
+        playSuccessSound();
         message.success(res.data.message);
         setSelectedOwner(null);
         setModalAction(null);
         fetchOwners(pagination.page);
       }
     } catch (err) {
+      playFailureSound();
       message.error(err.response?.data?.message || 'Failed to update owner status');
     } finally {
       setActionLoading(false);
@@ -482,214 +141,299 @@ export const OwnersList = () => {
   };
 
   const handleExportCsv = () => {
-    const token = localStorage.getItem('levoralead_superadmin_token');
-    const exportUrl = `${superAdminApi.defaults.baseURL}/reports/owners/export?token=${token}`;
-    window.open(exportUrl, '_blank');
+    const token = localStorage.getItem('levoralead_superadmin_token') || '';
+    const params = buildQueryParams(1);
+    params.set('token', token);
+    window.open(`${superAdminApi.defaults.baseURL}/reports/owners/export?${params.toString()}`, '_blank');
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Header Card */}
-      <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="absolute left-0 top-0 h-full w-1 bg-amber-500" />
-        <div className="pl-2">
-          <h2 className="text-xl font-black text-slate-900 m-0">Real Estate Owners & Businesses</h2>
-          <p className="text-xs text-slate-500 mt-1 m-0 font-medium">
-            Manage registered SaaS tenants, business profiles, 30-day free trial status, and account lifecycle
+    <div className="space-y-5">
+      {/* Header Card */}
+      <div className="bg-white p-5 rounded-xl border border-[#E8E2D5] shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg sm:text-xl font-extrabold text-[#182230] m-0">
+            Owner Management
+          </h2>
+          <p className="text-xs text-[#667085] mt-1 m-0">
+            Complete visibility across registered Owners, organizations, employee counts, subscription states, and account access
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={handleExportCsv}
-            className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs font-bold flex items-center gap-2 transition-all"
+            className="px-3.5 py-2 rounded-lg bg-[#FCF8EF] border border-[#DEC07A] text-[#8C671D] hover:bg-[#F5EBD3] text-xs font-bold flex items-center gap-1.5 transition-colors"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Export CSV
+            <FileSpreadsheet className="w-4 h-4" /> Export CSV
           </button>
 
           <button
             onClick={() => fetchOwners(pagination.page)}
-            className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 transition-all"
+            className="p-2 rounded-lg bg-white border border-[#E8E2D5] text-[#667085] hover:text-[#182230] transition-colors"
             title="Refresh List"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-600' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#B88A2E]' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        <form onSubmit={handleSearchSubmit} className="w-full md:w-96 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by business, owner name, or email..."
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#B88A2E] focus:ring-1 focus:ring-[#B88A2E] transition-colors"
-          />
-        </form>
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-xl border border-[#E8E2D5] shadow-card space-y-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <form onSubmit={handleSearchSubmit} className="w-full lg:w-96 relative">
+            <Search className="w-4 h-4 text-[#667085] absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search Owner name, email, phone, or business..."
+              className="w-full bg-[#F8F8F6] border border-[#E8E2D5] rounded-lg py-2 pl-9 pr-20 text-xs text-[#182230] placeholder:text-[#737373] focus:outline-none focus:bg-white focus:border-[#B88A2E]"
+            />
+            <button
+              type="submit"
+              className="absolute right-1.5 top-1.5 px-2.5 py-1 rounded bg-[#0F172A] text-[#DEC07A] text-[11px] font-bold"
+            >
+              Search
+            </button>
+          </form>
 
-        <div className="flex items-center gap-2.5 sm:gap-3 w-full md:w-auto flex-wrap">
-          <Select
-            value={status}
-            onChange={(val) => setStatus(val)}
-            placeholder="Account Status"
-            className="flex-1 sm:w-36 font-semibold min-w-[130px]"
-            options={[
-              { value: '', label: 'All Accounts' },
-              { value: 'active', label: 'Active Only' },
-              { value: 'suspended', label: 'Suspended Only' },
-            ]}
-          />
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <Select
+              value={subscriptionStatus}
+              onChange={setSubscriptionStatus}
+              className="w-40 font-semibold"
+              options={[
+                { value: '', label: 'All Subscriptions' },
+                { value: 'active', label: 'Paid Active' },
+                { value: 'trial', label: 'Free Trial' },
+                { value: 'expired', label: 'Expired' },
+                { value: 'payment_pending', label: 'Payment Pending' },
+                { value: 'suspended', label: 'Suspended' },
+              ]}
+            />
+            <Select
+              value={status}
+              onChange={setStatus}
+              className="w-36 font-semibold"
+              options={[
+                { value: '', label: 'All Account Status' },
+                { value: 'active', label: 'Active Only' },
+                { value: 'suspended', label: 'Blocked / Suspended' },
+              ]}
+            />
+            <Select
+              value={limit}
+              onChange={setLimit}
+              className="w-28 font-semibold"
+              options={[
+                { value: 10, label: '10 / page' },
+                { value: 20, label: '20 / page' },
+                { value: 50, label: '50 / page' },
+              ]}
+            />
+          </div>
+        </div>
 
-          <Select
-            value={subscriptionStatus}
-            onChange={(val) => setSubscriptionStatus(val)}
-            placeholder="Subscription"
-            className="flex-1 sm:w-40 font-semibold min-w-[140px]"
-            options={[
-              { value: '', label: 'All Subscriptions' },
-              { value: 'trial', label: 'Free Trial' },
-              { value: 'active', label: 'Paid Active' },
-              { value: 'expired', label: 'Expired' },
-            ]}
+        <div className="pt-2.5 border-t border-[#E8E2D5]/70">
+          <DateFilterBar
+            datePreset={datePreset}
+            onPresetChange={setDatePreset}
+            month={month}
+            year={year}
+            onMonthYearChange={(m, y) => {
+              setMonth(m);
+              setYear(y);
+            }}
+            fromDate={fromDate}
+            toDate={toDate}
+            onCustomRangeChange={(f, t) => {
+              setFromDate(f);
+              setToDate(t);
+              setCustomError('');
+            }}
+            onApplyCustomRange={() => {
+              if (!fromDate || !toDate) return setCustomError('Select both From and To dates.');
+              if (fromDate > toDate) return setCustomError('From Date cannot be later than To Date.');
+              setCustomError('');
+              fetchOwners(1);
+            }}
+            onClear={() => {
+              setDatePreset('all_time');
+              setFromDate('');
+              setToDate('');
+              setCustomError('');
+            }}
+            customError={customError}
           />
         </div>
       </div>
 
-      {/* Data Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700">
-            <thead className="bg-slate-900 text-slate-200 text-[11px] font-bold">
+      {errorMsg && (
+        <Alert
+          type="error"
+          showIcon
+          message="Could not load Owners"
+          description={errorMsg}
+          action={
+            <button onClick={() => fetchOwners(pagination.page)} className="px-3 py-1 rounded bg-rose-600 text-white text-xs font-bold">
+              Retry
+            </button>
+          }
+        />
+      )}
+
+      {/* Owner DataTable (Desktop/Tablet) + Mobile Card Layout */}
+      <div className="bg-white border border-[#E8E2D5] rounded-xl overflow-hidden shadow-card">
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left text-xs text-[#182230]">
+            <thead className="bg-[#0F172A] text-[#DEC07A] text-[11px] font-bold uppercase tracking-wider">
               <tr>
-                <th className="px-5 py-3.5">Business & Owner</th>
-                <th className="px-4 py-3.5">Contact</th>
-                <th className="px-4 py-3.5">Account Status</th>
-                <th className="px-4 py-3.5">Subscription</th>
-                <th className="px-4 py-3.5 text-center">Remaining</th>
-                <th className="px-4 py-3.5 text-center">Staff</th>
-                <th className="px-4 py-3.5">Facebook Meta</th>
-                <th className="px-4 py-3.5 text-right">Total Revenue</th>
-                <th className="px-5 py-3.5 text-center">Actions</th>
+                <th className="px-4 py-3 w-14">Photo</th>
+                <th className="px-3 py-3">Owner Name</th>
+                <th
+                  className="px-3 py-3 cursor-pointer select-none"
+                  onClick={() => handleToggleSort('name')}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    Business / Organization <ArrowUpDown className="w-3 h-3 opacity-75" />
+                  </span>
+                </th>
+                <th
+                  className="px-3 py-3 cursor-pointer select-none"
+                  onClick={() => handleToggleSort('email')}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    Email Address <ArrowUpDown className="w-3 h-3 opacity-75" />
+                  </span>
+                </th>
+                <th className="px-3 py-3">Phone</th>
+                <th className="px-3 py-3 text-center">Employees</th>
+                <th className="px-3 py-3">Subscription</th>
+                <th
+                  className="px-3 py-3 cursor-pointer select-none"
+                  onClick={() => handleToggleSort('createdAt')}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    Registered <ArrowUpDown className="w-3 h-3 opacity-75" />
+                  </span>
+                </th>
+                <th className="px-3 py-3">Account Status</th>
+                <th className="px-4 py-3 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#F5EBD3]/60">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="py-16 text-center text-slate-400 font-bold">
-                    <Spin />
-                    <p className="mt-2 text-xs">Loading Owners Directory...</p>
+                  <td colSpan={10} className="p-6">
+                    <Skeleton active paragraph={{ rows: 4 }} />
                   </td>
                 </tr>
               ) : owners.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-16 text-center text-slate-400">
-                    <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                    <p className="font-bold text-slate-700 m-0">No Owner records found</p>
-                    <p className="text-xs text-slate-400 m-0 mt-1">Try modifying search or filter criteria</p>
+                  <td colSpan={10} className="py-12 text-center">
+                    <Empty
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      description={
+                        <span className="text-xs text-[#667085]">
+                          No Owners match the current search or filter criteria.
+                        </span>
+                      }
+                    />
                   </td>
                 </tr>
               ) : (
                 owners.map((owner) => (
-                  <tr key={owner.id} className="hover:bg-amber-50/40 transition-colors group">
-                    {/* Business & Owner */}
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 font-black text-sm flex items-center justify-center shrink-0">
-                          {owner.businessName.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <div
-                            className="font-bold text-slate-900 hover:text-amber-700 cursor-pointer transition-colors"
-                            onClick={() => navigate(`/superadmin/owners/${owner.id}`)}
-                          >
-                            {owner.businessName}
-                          </div>
-                          <div className="text-[11px] text-slate-500 font-medium mt-0.5">
-                            {owner.ownerName}
-                          </div>
-                        </div>
+                  <tr key={owner.id} className="hover:bg-[#FCF8EF]/70 transition-colors">
+                    <td className="px-4 py-3">
+                      <ProfileAvatar
+                        src={owner.ownerAvatar}
+                        name={owner.ownerName || owner.businessName}
+                        size="md"
+                      />
+                    </td>
+                    <td className="px-3 py-3">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/superadmin/owners/${owner.id}`)}
+                        className="font-bold text-[#182230] hover:text-[#8C671D] text-left bg-transparent border-0 p-0 cursor-pointer"
+                      >
+                        {owner.ownerName}
+                      </button>
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="font-semibold text-[#182230] max-w-[180px] truncate" title={owner.businessName}>
+                        {owner.businessName}
                       </div>
                     </td>
-
-                    {/* Contact */}
-                    <td className="px-4 py-4">
-                      <div className="text-slate-800 font-medium">{owner.email}</div>
-                      <div className="text-[11px] text-slate-400 font-mono">{owner.phone || 'No phone'}</div>
+                    <td className="px-3 py-3">
+                      <span className="text-[#525252] max-w-[180px] block truncate" title={owner.email}>
+                        {owner.email}
+                      </span>
                     </td>
-
-                    {/* Account Status */}
-                    <td className="px-4 py-4">
+                    <td className="px-3 py-3 font-mono text-[11px] text-[#525252] whitespace-nowrap">
+                      {owner.phone || '—'}
+                    </td>
+                    <td className="px-3 py-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/superadmin/owners/${owner.id}?tab=employees`)}
+                        className="px-2 py-0.5 rounded-full bg-[#FCF8EF] border border-[#DEC07A] text-[#8C671D] font-extrabold text-[11px] hover:bg-[#F5EBD3]"
+                        title="View Owner Employees"
+                      >
+                        {owner.totalEmployees ?? 0}
+                      </button>
+                    </td>
+                    <td className="px-3 py-3">
+                      <StatusBadge status={owner.subscriptionStatus} />
+                      <div className="text-[10px] text-[#667085] mt-0.5 font-semibold truncate max-w-[130px]">
+                        {owner.planName} ({owner.remainingDays ?? 0}d)
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 text-[11px] text-[#525252] whitespace-nowrap">
+                      {formatDateIST(owner.registrationDate)}
+                    </td>
+                    <td className="px-3 py-3">
                       <StatusBadge status={owner.isActive ? 'active' : 'suspended'} />
                     </td>
-
-                    {/* Subscription Status */}
-                    <td className="px-4 py-4">
-                      <StatusBadge status={owner.subscriptionStatus} />
-                      <div className="text-[10px] text-slate-500 mt-1 font-semibold">
-                        {owner.planName}
-                      </div>
-                    </td>
-
-                    {/* Remaining Days */}
-                    <td className="px-4 py-4 text-center">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded-md font-bold text-xs ${
-                          owner.remainingDays <= 5
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200 animate-pulse'
-                            : 'bg-slate-50 text-slate-800 border border-slate-200'
-                        }`}
-                      >
-                        {owner.remainingDays}d
-                      </span>
-                    </td>
-
-                    {/* Staff Count */}
-                    <td className="px-4 py-4 text-center font-bold text-slate-800">
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs">
-                        {owner.totalEmployees}
-                      </span>
-                    </td>
-
-                    {/* Facebook Meta Status */}
-                    <td className="px-4 py-4">
-                      <StatusBadge status={owner.facebookStatus} />
-                    </td>
-
-                    {/* Total Paid Revenue */}
-                    <td className="px-4 py-4 text-right font-black text-slate-900 text-sm">
-                      ₹{(owner.totalPaidAmount || 0).toLocaleString('en-IN')}
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-center gap-2">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-center gap-1">
                         <button
                           onClick={() => navigate(`/superadmin/owners/${owner.id}`)}
-                          className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 transition-colors"
-                          title="View 360 Business Details"
+                          className="p-1.5 rounded-lg bg-white border border-[#E8E2D5] text-[#182230] hover:bg-[#FCF8EF] hover:border-[#DEC07A]"
+                          title="View Details"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
-
                         <button
-                          onClick={() => navigate(`/superadmin/payments?action=record&ownerId=${owner.id}`)}
-                          className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 transition-colors"
-                          title="Record Payment"
+                          onClick={() => navigate(`/superadmin/owners/${owner.id}?tab=employees`)}
+                          className="p-1.5 rounded-lg bg-white border border-[#E8E2D5] text-[#182230] hover:bg-blue-50 hover:text-blue-700"
+                          title="View Employees"
+                        >
+                          <Users className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => navigate(`/superadmin/owners/${owner.id}?tab=overview`)}
+                          className="p-1.5 rounded-lg bg-white border border-[#E8E2D5] text-[#182230] hover:bg-amber-50 hover:text-amber-700"
+                          title="View Subscription"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => navigate(`/superadmin/owners/${owner.id}?tab=payments`)}
+                          className="p-1.5 rounded-lg bg-white border border-[#E8E2D5] text-[#182230] hover:bg-emerald-50 hover:text-emerald-700"
+                          title="View Payment History"
                         >
                           <Receipt className="w-3.5 h-3.5" />
                         </button>
-
                         {owner.isActive ? (
                           <button
                             onClick={() => {
                               setSelectedOwner(owner);
                               setModalAction('block');
                             }}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 transition-colors"
-                            title="Suspend Owner Account"
+                            className="p-1.5 rounded-lg bg-white border border-[#E8E2D5] text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+                            title="Block / Suspend Account"
                           >
                             <Ban className="w-3.5 h-3.5" />
                           </button>
@@ -699,8 +443,8 @@ export const OwnersList = () => {
                               setSelectedOwner(owner);
                               setModalAction('unblock');
                             }}
-                            className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors"
-                            title="Reactivate Owner Account"
+                            className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                            title="Reactivate Account"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />
                           </button>
@@ -714,25 +458,80 @@ export const OwnersList = () => {
           </table>
         </div>
 
-        {/* Pagination Footer */}
-        <div className="p-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
+        {/* Mobile Compact Cards */}
+        <div className="md:hidden divide-y divide-[#E8E2D5]">
+          {loading ? (
+            <div className="p-4"><Skeleton active paragraph={{ rows: 3 }} /></div>
+          ) : owners.length === 0 ? (
+            <div className="py-10 text-center">
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No matching Owners found" />
+            </div>
+          ) : (
+            owners.map((owner) => (
+              <div key={owner.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ProfileAvatar src={owner.ownerAvatar} name={owner.ownerName || owner.businessName} size="md" />
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/superadmin/owners/${owner.id}`)}
+                        className="text-xs font-extrabold text-[#182230] hover:text-[#8C671D] bg-transparent border-0 p-0 text-left truncate block max-w-full"
+                      >
+                        {owner.ownerName}
+                      </button>
+                      <p className="text-[11px] text-[#667085] m-0 truncate">{owner.businessName}</p>
+                    </div>
+                  </div>
+                  <StatusBadge status={owner.isActive ? 'active' : 'suspended'} />
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 text-[11px] bg-[#F8F8F6] p-2.5 rounded-lg border border-[#E8E2D5]">
+                  <div className="truncate"><span className="text-[#667085]">Email:</span> {owner.email}</div>
+                  <div><span className="text-[#667085]">Phone:</span> {owner.phone || '—'}</div>
+                  <div><span className="text-[#667085]">Employees:</span> <strong>{owner.totalEmployees ?? 0}</strong></div>
+                  <div><span className="text-[#667085]">Joined:</span> {formatDateIST(owner.registrationDate)}</div>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <StatusBadge status={owner.subscriptionStatus} />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => navigate(`/superadmin/owners/${owner.id}`)}
+                      className="px-2.5 py-1 rounded-lg bg-[#0F172A] text-[#DEC07A] text-[11px] font-bold"
+                    >
+                      Details
+                    </button>
+                    <button
+                      onClick={() => navigate(`/superadmin/owners/${owner.id}?tab=employees`)}
+                      className="px-2.5 py-1 rounded-lg bg-[#FCF8EF] border border-[#DEC07A] text-[#8C671D] text-[11px] font-bold"
+                    >
+                      Employees
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Pagination */}
+        <div className="p-4 bg-[#F8F8F6] border-t border-[#E8E2D5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#667085] font-medium">
           <span>
-            Showing page <strong className="text-slate-900">{pagination.page}</strong> of{' '}
-            <strong className="text-slate-900">{pagination.totalPages}</strong> ({pagination.total} Total Owners)
+            Page <strong className="text-[#182230]">{pagination.page}</strong> of{' '}
+            <strong className="text-[#182230]">{pagination.totalPages}</strong> ({pagination.total} Owners)
           </span>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => fetchOwners(pagination.page - 1)}
               disabled={pagination.page <= 1 || loading}
-              className="p-1.5 rounded-lg bg-white border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition-colors"
+              className="p-1.5 rounded-lg bg-white border border-[#E8E2D5] disabled:opacity-40 hover:bg-[#FCF8EF]"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => fetchOwners(pagination.page + 1)}
               disabled={pagination.page >= pagination.totalPages || loading}
-              className="p-1.5 rounded-lg bg-white border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition-colors"
+              className="p-1.5 rounded-lg bg-white border border-[#E8E2D5] disabled:opacity-40 hover:bg-[#FCF8EF]"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -744,11 +543,15 @@ export const OwnersList = () => {
       {selectedOwner && modalAction && (
         <ConfirmModal
           open={!!selectedOwner}
-          title={modalAction === 'block' ? `Suspend "${selectedOwner.businessName}"?` : `Reactivate "${selectedOwner.businessName}"?`}
+          title={
+            modalAction === 'block'
+              ? `Suspend "${selectedOwner.businessName}"?`
+              : `Reactivate "${selectedOwner.businessName}"?`
+          }
           content={
             modalAction === 'block'
-              ? 'Suspending this business will immediately terminate all active employee and owner sessions. The tenant will be locked out until explicitly reactivated.'
-              : 'Reactivating this business will restore login access for the Owner and associated employees.'
+              ? 'Suspending this business will restrict access for the Owner and all associated employees while preserving CRM and Meta records.'
+              : 'Reactivating this business will restore login access for the Owner and eligible employees.'
           }
           confirmText={modalAction === 'block' ? 'Suspend Account' : 'Reactivate Account'}
           isDanger={modalAction === 'block'}

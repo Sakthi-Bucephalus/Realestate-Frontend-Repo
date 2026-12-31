@@ -23,6 +23,7 @@ export const SuperAdminNotificationProvider = ({ children }) => {
   const { isAuthenticated, token } = useSuperAdminAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingPaymentsCount, setPendingPaymentsCount] = useState(0);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [soundPrefs, setSoundPrefs] = useState(() => {
     try {
@@ -76,6 +77,18 @@ export const SuperAdminNotificationProvider = ({ children }) => {
     }
     return prefs.systemAlertNotification !== false;
   };
+
+  const fetchPendingPaymentsCount = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const res = await superAdminApi.get('/payments?status=pending&limit=1');
+      if (res.data.success) {
+        setPendingPaymentsCount(res.data.counts?.pending ?? 0);
+      }
+    } catch {
+      // Ignore transient polling errors without playing failure sounds
+    }
+  }, [isAuthenticated]);
 
   const fetchNotifications = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -139,7 +152,13 @@ export const SuperAdminNotificationProvider = ({ children }) => {
     }
 
     fetchNotifications();
+    fetchPendingPaymentsCount();
     loadSettingsPrefs();
+
+    // Gentle fallback polling for pending payment badge count (never plays sound during polling)
+    const pendingPollTimer = setInterval(() => {
+      fetchPendingPaymentsCount();
+    }, 60000);
 
     const streamUrl = `${superAdminApi.defaults.baseURL}/notifications/stream?token=${encodeURIComponent(token)}`;
     const es = new EventSource(streamUrl);
@@ -163,6 +182,14 @@ export const SuperAdminNotificationProvider = ({ children }) => {
         setUnreadCount((c) => c + 1);
         lastFetchedAtRef.current = new Date().toISOString();
 
+        if (
+          payload.category === 'payment_request' ||
+          payload.category === 'payment_approved' ||
+          payload.category === 'payment_rejected'
+        ) {
+          fetchPendingPaymentsCount();
+        }
+
         antdNotification.info({
           message: payload.title,
           description: payload.message,
@@ -172,8 +199,12 @@ export const SuperAdminNotificationProvider = ({ children }) => {
 
         const prefs = soundPrefsRef.current;
         if (shouldPlayForCategory(payload.category, prefs) && payload.soundType !== 'none') {
+          const resolvedSound =
+            payload.category === 'payment_rejected' || payload.soundType === 'alert'
+              ? 'failure'
+              : 'success';
           playNotificationSound({
-            soundType: payload.soundType || 'alert',
+            soundType: resolvedSound,
             volume: prefs.volume,
             eventId: payload._id,
           });
@@ -184,10 +215,11 @@ export const SuperAdminNotificationProvider = ({ children }) => {
     });
 
     return () => {
+      clearInterval(pendingPollTimer);
       es.close();
       eventSourceRef.current = null;
     };
-  }, [isAuthenticated, token, fetchNotifications, fetchMissedNotifications, loadSettingsPrefs]);
+  }, [isAuthenticated, token, fetchNotifications, fetchPendingPaymentsCount, fetchMissedNotifications, loadSettingsPrefs]);
 
   const unlockAudio = async () => {
     const ok = await unlockAudioPlayback();
@@ -235,6 +267,7 @@ export const SuperAdminNotificationProvider = ({ children }) => {
       value={{
         notifications,
         unreadCount,
+        pendingPaymentsCount,
         soundPrefs,
         audioUnlocked,
         unlockAudio,
@@ -243,6 +276,7 @@ export const SuperAdminNotificationProvider = ({ children }) => {
         markAsRead,
         markAllAsRead,
         refreshNotifications: fetchNotifications,
+        refreshPendingPaymentsCount: fetchPendingPaymentsCount,
       }}
     >
       {children}

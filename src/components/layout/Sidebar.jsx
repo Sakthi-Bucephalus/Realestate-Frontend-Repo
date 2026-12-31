@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { Tooltip } from 'antd';
 import { useAuth } from '../../context/AuthContext';
 import levoraIcon from '../../assets/levoralead-icon.png';
+import { MetaTechProviderBadge } from '../common/MetaTechProviderBadge';
 import { InstagramBrandIcon, FacebookBrandIcon } from '../common/BrandIcons';
+import { ProfileAvatar } from '../common/ProfileAvatar';
+import { SidebarTooltip } from '../common/SidebarTooltip';
 import {
   LayoutDashboard,
   Users2,
@@ -189,8 +193,8 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
           mobileOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0'
         } ${collapsed ? 'md:w-20' : 'md:w-64'}`}
       >
-        {/* Brand Header */}
-        <div>
+        {/* Brand Header & Navigation */}
+        <div className="flex-1 min-h-0 flex flex-col">
           <div
             className={`h-16 flex items-center justify-between border-b border-[#E8E2D5] bg-white ${
               collapsed && !mobileOpen ? 'px-2.5' : 'px-4'
@@ -257,7 +261,7 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
           </div>
 
           {/* Navigation Items */}
-          <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-140px)]">
+          <nav className="p-3 space-y-1 overflow-y-auto flex-1">
             {accessibleItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname.startsWith(item.path);
@@ -280,41 +284,50 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
 
                 return (
                   <div key={item.key} className="space-y-1">
-                    <div
-                      className={`flex items-center rounded-lg text-sm font-semibold transition-all duration-150 ${
-                        igActive
-                          ? 'bg-[#FCF8EF] text-[#8C671D] border-r-4 border-[#B88A2E] shadow-gold-sm'
-                          : 'text-[#737373] hover:text-[#262626] hover:bg-[#F8F8F6]'
-                      } ${collapsed && !mobileOpen ? 'justify-center px-3 py-2.5' : 'justify-between px-3 py-2.5'}`}
+                    <SidebarTooltip
+                      enabled={collapsed && !mobileOpen}
+                      label={item.label}
+                      subItems={igChildren}
+                      activePath={location.pathname}
+                      onNavigate={handleNavClick}
                     >
-                      <NavLink
-                        to={item.path}
-                        onClick={handleNavClick}
-                        className="flex items-center space-x-3 flex-1 min-w-0"
-                        title={collapsed && !mobileOpen ? item.label : undefined}
+                      <div
+                        className={`flex items-center rounded-lg text-sm font-semibold transition-all duration-150 ${
+                          igActive
+                            ? 'bg-[#FCF8EF] text-[#8C671D] border-r-4 border-[#B88A2E] shadow-gold-sm'
+                            : 'text-[#737373] hover:text-[#262626] hover:bg-[#F8F8F6]'
+                        } ${collapsed && !mobileOpen ? 'justify-center px-3 py-2.5' : 'justify-between px-3 py-2.5'}`}
                       >
-                        <Icon
-                          size={20}
-                          className={`flex-shrink-0 ${igActive ? 'text-[#B88A2E]' : 'text-[#737373]'}`}
-                        />
-                        {(!collapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
-                      </NavLink>
-                      {(!collapsed || mobileOpen) && (
-                        <button
-                          type="button"
-                          onClick={() => setInstagramMenuOpen((prev) => !prev)}
-                          className="p-0.5 rounded hover:bg-[#F5EBD3] text-[#8C671D] transition-transform"
-                          aria-label="Toggle Instagram Automation submenu"
+                        <NavLink
+                          to={item.path}
+                          onClick={handleNavClick}
+                          className={`flex items-center flex-1 min-w-0 ${collapsed && !mobileOpen ? 'justify-center' : 'space-x-3'}`}
                         >
-                          <ChevronDown
-                            size={15}
-                            className={`transition-transform duration-200 ${
-                              instagramMenuOpen ? 'rotate-180' : ''
-                            }`}
-                          />
-                        </button>
-                      )}
-                    </div>
+                          <span className="w-5 h-5 inline-flex items-center justify-center flex-shrink-0">
+                            <Icon
+                              size={20}
+                              className={`flex-shrink-0 ${igActive ? 'text-[#B88A2E]' : 'text-[#737373]'}`}
+                            />
+                          </span>
+                          {(!collapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
+                        </NavLink>
+                        {(!collapsed || mobileOpen) && (
+                          <button
+                            type="button"
+                            onClick={() => setInstagramMenuOpen((prev) => !prev)}
+                            className="p-0.5 rounded hover:bg-[#F5EBD3] text-[#8C671D] transition-transform"
+                            aria-label="Toggle Instagram Automation submenu"
+                          >
+                            <ChevronDown
+                              size={15}
+                              className={`transition-transform duration-200 ${
+                                instagramMenuOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+                        )}
+                      </div>
+                    </SidebarTooltip>
 
                     {(!collapsed || mobileOpen) && instagramMenuOpen && (
                       <div className="ml-4 pl-3 border-l border-[#E8E2D5] space-y-0.5 py-1">
@@ -379,42 +392,50 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
 
                 return (
                   <div key={item.key} className="space-y-1">
-                    <div
-                      className={`flex items-center rounded-lg text-sm font-semibold transition-all duration-150 ${
-                        isActive
-                          ? 'bg-[#FCF8EF] text-[#8C671D] border-r-4 border-[#B88A2E] shadow-gold-sm'
-                          : 'text-[#737373] hover:text-[#262626] hover:bg-[#F8F8F6]'
-                      } ${collapsed && !mobileOpen ? 'justify-center px-3 py-2.5' : 'justify-between px-3 py-2.5'}`}
+                    <SidebarTooltip
+                      enabled={collapsed && !mobileOpen}
+                      label={item.label}
+                      subItems={gpsChildren}
+                      subHeader={gpsChildren.length > 0 ? 'GPS' : ''}
+                      activePath={location.pathname}
+                      onNavigate={handleNavClick}
                     >
-                      <NavLink
-                        to={item.path}
-                        end
-                        onClick={handleNavClick}
-                        className="flex items-center space-x-3 flex-1 min-w-0"
-                        title={collapsed && !mobileOpen ? item.label : undefined}
+                      <div
+                        className={`flex items-center rounded-lg text-sm font-semibold transition-all duration-150 ${
+                          isActive
+                            ? 'bg-[#FCF8EF] text-[#8C671D] border-r-4 border-[#B88A2E] shadow-gold-sm'
+                            : 'text-[#737373] hover:text-[#262626] hover:bg-[#F8F8F6]'
+                        } ${collapsed && !mobileOpen ? 'justify-center px-3 py-2.5' : 'justify-between px-3 py-2.5'}`}
                       >
-                        <Icon
-                          size={20}
-                          className={`flex-shrink-0 ${isActive ? 'text-[#B88A2E]' : 'text-[#737373]'}`}
-                        />
-                        {(!collapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
-                      </NavLink>
-                      {(!collapsed || mobileOpen) && gpsChildren.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setSiteVisitMenuOpen((prev) => !prev)}
-                          className="p-0.5 rounded hover:bg-[#F5EBD3] text-[#8C671D] transition-transform"
-                          aria-label="Toggle GPS Location submenu"
+                        <NavLink
+                          to={item.path}
+                          end
+                          onClick={handleNavClick}
+                          className={`flex items-center flex-1 min-w-0 ${collapsed && !mobileOpen ? 'justify-center' : 'space-x-3'}`}
                         >
-                          <ChevronDown
-                            size={15}
-                            className={`transition-transform duration-200 ${
-                              siteVisitMenuOpen ? 'rotate-180' : ''
-                            }`}
+                          <Icon
+                            size={20}
+                            className={`flex-shrink-0 ${isActive ? 'text-[#B88A2E]' : 'text-[#737373]'}`}
                           />
-                        </button>
-                      )}
-                    </div>
+                          {(!collapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
+                        </NavLink>
+                        {(!collapsed || mobileOpen) && gpsChildren.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSiteVisitMenuOpen((prev) => !prev)}
+                            className="p-0.5 rounded hover:bg-[#F5EBD3] text-[#8C671D] transition-transform"
+                            aria-label="Toggle GPS Location submenu"
+                          >
+                            <ChevronDown
+                              size={15}
+                              className={`transition-transform duration-200 ${
+                                siteVisitMenuOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+                        )}
+                      </div>
+                    </SidebarTooltip>
 
                     {(!collapsed || mobileOpen) && siteVisitMenuOpen && gpsChildren.length > 0 && (
                       <div className="ml-4 pl-3 border-l border-[#E8E2D5] space-y-0.5 py-1">
@@ -448,62 +469,90 @@ export const Sidebar = ({ mobileOpen, setMobileOpen, collapsed, setCollapsed }) 
               }
 
               return (
-                <NavLink
+                <SidebarTooltip
                   key={item.key}
-                  to={item.path}
-                  onClick={handleNavClick}
-                  className={`flex items-center px-3 py-2.5 rounded-lg text-sm font-semibold transition-all duration-150 ${
-                    isActive
-                      ? 'bg-[#FCF8EF] text-[#8C671D] border-r-4 border-[#B88A2E] shadow-gold-sm'
-                      : 'text-[#737373] hover:text-[#262626] hover:bg-[#F8F8F6]'
-                  } ${collapsed && !mobileOpen ? 'justify-center' : 'space-x-3'}`}
-                  title={collapsed && !mobileOpen ? item.label : undefined}
+                  enabled={collapsed && !mobileOpen}
+                  label={item.label}
                 >
-                  <Icon
-                    size={20}
-                    className={`flex-shrink-0 ${isActive ? 'text-[#B88A2E]' : 'text-[#737373]'}`}
-                  />
-                  {(!collapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
-                </NavLink>
+                  <NavLink
+                    to={item.path}
+                    onClick={handleNavClick}
+                    className={`flex items-center px-3 py-2.5 rounded-lg text-sm font-semibold transition-all duration-150 ${
+                      isActive
+                        ? 'bg-[#FCF8EF] text-[#8C671D] border-r-4 border-[#B88A2E] shadow-gold-sm'
+                        : 'text-[#737373] hover:text-[#262626] hover:bg-[#F8F8F6]'
+                    } ${collapsed && !mobileOpen ? 'justify-center' : 'space-x-3'}`}
+                  >
+                    <span className="w-5 h-5 inline-flex items-center justify-center flex-shrink-0">
+                      <Icon
+                        size={20}
+                        className={`flex-shrink-0 ${isActive ? 'text-[#B88A2E]' : 'text-[#737373]'}`}
+                      />
+                    </span>
+                    {(!collapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
+                  </NavLink>
+                </SidebarTooltip>
               );
             })}
           </nav>
         </div>
 
-        {/* User Info & Logout Footer */}
-        <div className="p-3 border-t border-[#E8E2D5] bg-[#F8F8F6]">
-          {!collapsed || mobileOpen ? (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5 overflow-hidden">
-                <div className="w-8 h-8 rounded-full bg-[#DEC07A] text-[#8C671D] flex items-center justify-center font-bold text-xs uppercase flex-shrink-0">
-                  {user?.firstName?.charAt(0) || 'U'}
-                </div>
-                <div className="truncate text-xs">
-                  <p className="font-bold text-[#262626] truncate m-0">
-                    {user?.fullName || `${user?.firstName} ${user?.lastName}`}
-                  </p>
-                  <p className="text-[11px] text-[#B88A2E] font-semibold uppercase tracking-wider truncate m-0">
-                    {user?.role}
-                  </p>
-                </div>
+        <div className="flex-shrink-0">
+          {/* Subtle Meta Tech Provider Branding */}
+          <div className="px-3 py-2 border-t border-[#E8E2D5] bg-[#FCF8EF]/55">
+            {!collapsed || mobileOpen ? (
+              <div
+                className="rounded-lg bg-white border border-[#E8E2D5] px-3 py-2 flex items-center justify-center shadow-xs"
+                title="Official Meta Tech Provider"
+              >
+                <MetaTechProviderBadge heightClass="h-9" />
               </div>
+            ) : (
+              <Tooltip title="Meta Tech Provider" placement="right">
+                <div className="rounded-lg bg-white border border-[#E8E2D5] p-1.5 flex items-center justify-center shadow-xs">
+                  <MetaTechProviderBadge compact />
+                </div>
+              </Tooltip>
+            )}
+          </div>
+
+          {/* User Info & Logout Footer */}
+          <div className="p-3 border-t border-[#E8E2D5] bg-[#F8F8F6]">
+            {!collapsed || mobileOpen ? (
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2.5 overflow-hidden">
+                  <ProfileAvatar
+                    src={user?.avatar}
+                    name={user?.fullName || `${user?.firstName || ''} ${user?.lastName || ''}`}
+                    size="sm"
+                  />
+                  <div className="truncate text-xs">
+                    <p className="font-bold text-[#262626] truncate m-0">
+                      {user?.fullName || `${user?.firstName} ${user?.lastName}`}
+                    </p>
+                    <p className="text-[11px] text-[#B88A2E] font-semibold uppercase tracking-wider truncate m-0">
+                      {user?.role}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={logout}
+                  className="p-1.5 rounded-md hover:bg-rose-50 text-gray-500 hover:text-rose-600 transition-colors flex-shrink-0"
+                  title="Sign Out"
+                >
+                  <SignOutIcon size={16} />
+                </button>
+              </div>
+            ) : (
               <button
                 onClick={logout}
-                className="p-1.5 rounded-md hover:bg-rose-50 text-gray-500 hover:text-rose-600 transition-colors flex-shrink-0"
+                className="w-full flex items-center justify-center p-2 rounded-md hover:bg-rose-50 text-gray-500 hover:text-rose-600 transition-colors"
                 title="Sign Out"
               >
-                <SignOutIcon size={16} />
+                <SignOutIcon size={18} />
               </button>
-            </div>
-          ) : (
-            <button
-              onClick={logout}
-              className="w-full flex items-center justify-center p-2 rounded-md hover:bg-rose-50 text-gray-500 hover:text-rose-600 transition-colors"
-              title="Sign Out"
-            >
-              <SignOutIcon size={18} />
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </aside>
     </>

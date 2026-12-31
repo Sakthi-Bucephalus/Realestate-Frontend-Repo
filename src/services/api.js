@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { message } from 'antd';
+import { isPublicPath } from '../utils/authNavigation';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api',
@@ -43,11 +44,13 @@ api.interceptors.response.use(
       // not when a third-party Meta Graph API user token needs reauthorization.
       if (!isMetaEndpoint || isCrmAuthError) {
         const currentPath = window.location.pathname;
-        if (!currentPath.includes('/login') && !currentPath.includes('/setup')) {
+        if (!currentPath.includes('/login') && !currentPath.includes('/register') && !currentPath.includes('/setup')) {
           localStorage.removeItem('estateflow_token');
           localStorage.removeItem('estateflow_user');
-          message.warning('Session expired. Please sign in again.');
-          window.location.href = '/login';
+          if (!isPublicPath(currentPath)) {
+            message.warning('Session expired. Please sign in again.');
+            window.location.href = '/login';
+          }
         }
       }
     } else if (status === 403 && data?.code === 'SUBSCRIPTION_EXPIRED') {

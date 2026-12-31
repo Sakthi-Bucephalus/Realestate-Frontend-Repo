@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import superAdminApi from '../services/superAdminApi';
+import { markSuperAdminHasAccount, shouldRefreshToken } from '../utils/authNavigation';
 
 const SuperAdminAuthContext = createContext(null);
 
@@ -29,10 +30,29 @@ export const SuperAdminAuthProvider = ({ children }) => {
           if (res.data.success) {
             setAdmin(res.data.admin);
             localStorage.setItem('levoralead_superadmin_user', JSON.stringify(res.data.admin));
+            markSuperAdminHasAccount();
+
+            // Silently extend the 30-day rolling session when valid and nearing refresh window
+            if (shouldRefreshToken(storedToken, 20)) {
+              try {
+                const refreshRes = await superAdminApi.post('/auth/refresh');
+                if (refreshRes.data?.success && refreshRes.data.token) {
+                  setToken(refreshRes.data.token);
+                  localStorage.setItem('levoralead_superadmin_token', refreshRes.data.token);
+                }
+              } catch {
+                // Non-fatal: keep existing valid token
+              }
+            }
           }
         }
       } catch (err) {
-        // Token invalid or unauthenticated
+        if (err?.response?.status === 401) {
+          setAdmin(null);
+          setToken(null);
+          localStorage.removeItem('levoralead_superadmin_token');
+          localStorage.removeItem('levoralead_superadmin_user');
+        }
       } finally {
         setLoading(false);
       }
@@ -49,6 +69,7 @@ export const SuperAdminAuthProvider = ({ children }) => {
       setAdmin(adminData);
       localStorage.setItem('levoralead_superadmin_token', newToken);
       localStorage.setItem('levoralead_superadmin_user', JSON.stringify(adminData));
+      markSuperAdminHasAccount();
       return adminData;
     }
     throw new Error(res.data.message || 'Login failed');

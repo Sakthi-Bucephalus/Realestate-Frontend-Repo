@@ -35,6 +35,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
+import { ProfileAvatar } from '../../components/common/ProfileAvatar';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
@@ -250,20 +251,27 @@ export const EmployeesList = () => {
       render: (_, record) => {
         const isRoot = isUserMD(record.role);
         return (
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-[#262626]">
-                {record.firstName} {record.lastName}
+          <div className="flex items-center gap-2.5">
+            <ProfileAvatar
+              src={record.avatar}
+              name={`${record.firstName || ''} ${record.lastName || ''}`.trim() || record.email}
+              size="sm"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-[#262626] truncate">
+                  {record.firstName} {record.lastName}
+                </span>
+                {isRoot && (
+                  <Tag color="gold" className="text-[10px] font-extrabold uppercase m-0 border-[#DEC07A]">
+                    MD Root
+                  </Tag>
+                )}
+              </div>
+              <span className="text-[11px] text-[#737373] flex items-center gap-1.5 mt-0.5 truncate">
+                <Mail size={11} /> {record.email} {record.phone ? `• ${record.phone}` : ''}
               </span>
-              {isRoot && (
-                <Tag color="gold" className="text-[10px] font-extrabold uppercase m-0 border-[#DEC07A]">
-                  MD Root
-                </Tag>
-              )}
             </div>
-            <span className="text-[11px] text-[#737373] flex items-center gap-1.5 mt-0.5">
-              <Mail size={11} /> {record.email} {record.phone ? `• ${record.phone}` : ''}
-            </span>
           </div>
         );
       },

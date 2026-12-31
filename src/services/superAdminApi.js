@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { message } from 'antd';
+import { isPublicPath } from '../utils/authNavigation';
 
 const superAdminApi = axios.create({
   // baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:5000/api') + '/superadmin',
@@ -11,7 +12,7 @@ const superAdminApi = axios.create({
   },
 });
 
-// Request interceptor to attach independent Super Admin JWT
+// Request interceptor to attach independent Super Admin JWT  
 superAdminApi.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('levoralead_superadmin_token');
@@ -35,8 +36,10 @@ superAdminApi.interceptors.response.use(
       if (!currentPath.includes('/superadmin/login') && !currentPath.includes('/superadmin/register') && !currentPath.includes('/superadmin/verify-email')) {
         localStorage.removeItem('levoralead_superadmin_token');
         localStorage.removeItem('levoralead_superadmin_user');
-        message.warning('Super Admin session expired. Please sign in again.');
-        window.location.href = '/superadmin/login';
+        if (!isPublicPath(currentPath)) {
+          message.warning('Super Admin session expired. Please sign in again.');
+          window.location.href = '/superadmin/login';
+        }
       }
     } else if (status === 403 && (data?.message?.includes('suspended') || data?.message?.includes('deactivated'))) {
       localStorage.removeItem('levoralead_superadmin_token');

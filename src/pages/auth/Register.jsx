@@ -22,6 +22,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { BrandLogo } from '../../components/public/landing/BrandLogo';
+import { markOnboardingWelcomePending } from '../../components/common/OnboardingWelcomeModal';
 
 export const Register = () => {
   const { login, setAuthSession } = useAuth();
@@ -118,6 +119,7 @@ export const Register = () => {
 
       if (res.data.success) {
         message.success(`Account successfully registered! ${trialDays}-Day Free Trial Activated.`);
+        markOnboardingWelcomePending(res.data.user);
         if (res.data.token) {
           localStorage.setItem('estateflow_token', res.data.token);
           localStorage.setItem('estateflow_user', JSON.stringify(res.data.user));

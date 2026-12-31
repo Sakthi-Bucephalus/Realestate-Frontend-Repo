@@ -33,6 +33,7 @@ import {
   Radio,
 } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
+import { ProfileAvatar } from '../../components/common/ProfileAvatar';
 import { StatusTag } from '../../components/common/StatusTag';
 import { SiteVisitSubNav } from '../../components/gps/SiteVisitSubNav';
 import { GoogleMapViewport } from '../../components/gps/GoogleMapViewport';
@@ -449,17 +450,11 @@ export const LiveGpsMonitoringPage = () => {
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-[#0F172A] text-[#DEC07A] flex items-center justify-center font-bold text-xs flex-shrink-0">
-                        {v.assignedTo?.avatar ? (
-                          <img
-                            src={v.assignedTo.avatar}
-                            alt={initials}
-                            className="w-full h-full rounded-full object-cover"
-                          />
-                        ) : (
-                          initials || 'U'
-                        )}
-                      </div>
+                      <ProfileAvatar
+                        src={v.assignedTo?.avatar}
+                        name={`${v.assignedTo?.firstName || ''} ${v.assignedTo?.lastName || ''}`.trim() || 'Employee'}
+                        size="sm"
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-bold text-xs text-[#182230] truncate">

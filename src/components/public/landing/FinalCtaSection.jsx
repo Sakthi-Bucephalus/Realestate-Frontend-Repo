@@ -2,8 +2,19 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react';
 import { BrandLogo, MetaOfficialIcon } from './BrandLogo';
+import { useAuth } from '../../../context/AuthContext';
+import { useSuperAdminAuth } from '../../../context/SuperAdminAuthContext';
+import { getGetStartedTarget } from '../../../utils/authNavigation';
 
 export const FinalCtaSection = () => {
+  const { isAuthenticated } = useAuth();
+  const { isAuthenticated: isSuperAdminAuthenticated } = useSuperAdminAuth();
+  const getStartedTarget = getGetStartedTarget({ isAuthenticated, isSuperAdminAuthenticated });
+  const dashboardTarget = isAuthenticated
+    ? '/dashboard'
+    : isSuperAdminAuthenticated
+      ? '/superadmin/dashboard'
+      : '/login';
   return (
     <section className="py-20 sm:py-32 bg-[#111827] text-white relative overflow-hidden">
       {/* Subtle luxury gold gradient glow */}
@@ -51,7 +62,7 @@ export const FinalCtaSection = () => {
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-12">
           <Link
-            to="/login"
+            to={getStartedTarget}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-[#D6B46A] hover:bg-[#C5A257] active:scale-[0.98] text-[#111827] text-base font-extrabold shadow-[0_4px_25px_rgba(214,180,106,0.35)] transition-all duration-200"
           >
             <span>Get Started</span>
@@ -59,10 +70,10 @@ export const FinalCtaSection = () => {
           </Link>
 
           <Link
-            to="/login"
+            to={dashboardTarget}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-[#202C3D] hover:bg-[#202C3D]/80 border border-[#D6B46A]/30 text-white text-base font-bold transition-all duration-200"
           >
-            <span>Login to Workspace</span>
+            <span>{isAuthenticated || isSuperAdminAuthenticated ? 'Go to Dashboard' : 'Login to Workspace'}</span>
           </Link>
         </div>
 

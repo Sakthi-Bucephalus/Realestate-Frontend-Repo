@@ -6,10 +6,12 @@ import {
   Avatar,
   Button,
   Empty,
+  Modal,
   Popconfirm,
   Radio,
   Skeleton,
   Tag,
+  Tooltip,
   message,
 } from 'antd';
 import {
@@ -21,12 +23,17 @@ import {
   CheckCircle2,
   AlertTriangle,
   ExternalLink,
+  HelpCircle,
+  ChevronDown,
+  Info,
+  Users,
 } from 'lucide-react';
 import { InstagramBrandIcon, FacebookBrandIcon } from '../../components/common/BrandIcons';
 import dayjs from 'dayjs';
 import { PageHeader } from '../../components/common/PageHeader';
 import { InstagramSubNav } from '../../components/instagram/InstagramSubNav';
 import instagramApi from '../../services/instagramApi';
+import { playSuccessSound, playFailureSound } from '../../utils/notificationSound';
 
 export const ConnectInstagramPage = () => {
   const queryClient = useQueryClient();
@@ -34,6 +41,8 @@ export const ConnectInstagramPage = () => {
   const navigate = useNavigate();
   const [selectedMethod, setSelectedMethod] = useState(null);
   const [callbackStatus, setCallbackStatus] = useState(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [multiGuideOpen, setMultiGuideOpen] = useState(false);
 
   const { data: configRes, isLoading: loadingConfig } = useQuery({
     queryKey: ['instagram-config'],
@@ -55,7 +64,11 @@ export const ConnectInstagramPage = () => {
     accountsRes?.canManageAccounts ?? config?.canManageAccounts ?? false;
 
   const activeMethod =
-    selectedMethod || config.recommendedMethod || 'FACEBOOK_LOGIN';
+    selectedMethod ||
+    (config.instagramLoginConfigured === false
+      ? config.recommendedMethod || 'FACEBOOK_LOGIN'
+      : 'INSTAGRAM_LOGIN');
+  const connectedAccountsCount = accounts.filter((a) => a.status === 'CONNECTED').length;
 
   // Handle OAuth redirect callback (?code=...&state=...)
   useEffect(() => {
@@ -70,6 +83,7 @@ export const ConnectInstagramPage = () => {
         title: 'Instagram Authorization Declined',
         description: oauthErrorDesc || oauthError,
       });
+      playFailureSound({ eventId: `ig-oauth-err-${oauthError}` });
       setSearchParams({}, { replace: true });
       return;
     }
@@ -95,6 +109,7 @@ export const ConnectInstagramPage = () => {
             title: res?.message || `Connected ${connectedCount} Instagram account(s)`,
             description: warnings.length > 0 ? warnings.join(' ') : undefined,
           });
+          playSuccessSound({ eventId: `ig-oauth-ok-${state}` });
           queryClient.invalidateQueries({ queryKey: ['instagram-accounts'] });
           queryClient.invalidateQueries({ queryKey: ['instagram-overview'] });
           navigate('/instagram/connect', { replace: true });
@@ -105,6 +120,7 @@ export const ConnectInstagramPage = () => {
             title: 'Failed to connect Instagram account',
             description: err?.response?.data?.message || err.message,
           });
+          playFailureSound({ eventId: `ig-oauth-fail-${state}` });
           navigate('/instagram/connect', { replace: true });
         });
     }
@@ -121,10 +137,12 @@ export const ConnectInstagramPage = () => {
       if (authUrl) {
         window.location.href = authUrl;
       } else {
+        playFailureSound();
         message.error('Could not generate Meta OAuth URL.');
       }
     },
     onError: (err) => {
+      playFailureSound();
       message.error(
         err?.response?.data?.message || 'Failed to initiate Instagram connection.'
       );
@@ -134,10 +152,12 @@ export const ConnectInstagramPage = () => {
   const refreshMutation = useMutation({
     mutationFn: (id) => instagramApi.refreshAccount(id),
     onSuccess: (res) => {
+      playSuccessSound();
       message.success(res?.message || 'Account refreshed successfully.');
       refetchAccounts();
     },
     onError: (err) => {
+      playFailureSound();
       message.error(err?.response?.data?.message || 'Failed to refresh account.');
     },
   });
@@ -145,10 +165,12 @@ export const ConnectInstagramPage = () => {
   const defaultMutation = useMutation({
     mutationFn: (id) => instagramApi.setDefaultAccount(id),
     onSuccess: (res) => {
+      playSuccessSound();
       message.success(res?.message || 'Default account updated.');
       refetchAccounts();
     },
     onError: (err) => {
+      playFailureSound();
       message.error(err?.response?.data?.message || 'Failed to set default account.');
     },
   });
@@ -156,10 +178,12 @@ export const ConnectInstagramPage = () => {
   const disconnectMutation = useMutation({
     mutationFn: (id) => instagramApi.disconnectAccount(id),
     onSuccess: (res) => {
+      playSuccessSound();
       message.success(res?.message || 'Account disconnected.');
       queryClient.invalidateQueries({ queryKey: ['instagram-accounts'] });
     },
     onError: (err) => {
+      playFailureSound();
       message.error(err?.response?.data?.message || 'Failed to disconnect account.');
     },
   });
@@ -218,40 +242,178 @@ export const ConnectInstagramPage = () => {
       {/* Connection Setup Card */}
       <div className="bg-white rounded-xl border border-[#E8E2D5] p-6 shadow-subtle space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-[#262626] m-0">
-Connect Instagram Account
-            </h3>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-bold text-[#262626] m-0">
+                Connect Instagram Account
+              </h3>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <CheckCircle2 size={12} />
+                <span>{connectedAccountsCount} Connected &bull; Unlimited Accounts</span>
+              </span>
+              <Tooltip
+                title="Need help? Click to view step-by-step Instagram & Facebook Page setup instructions."
+                placement="top"
+              >
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                    guideOpen
+                      ? 'bg-[#0F172A] text-[#DEC07A] border-[#0F172A]'
+                      : 'bg-[#FCF8EF] text-[#8C671D] border-[#DEC07A]/60 hover:border-[#B88A2E]'
+                  }`}
+                >
+                  <HelpCircle size={13} />
+                  <span>How to Connect</span>
+                  <ChevronDown
+                    size={12}
+                    className={`transition-transform duration-200 ${guideOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+              </Tooltip>
+              <Tooltip
+                title="Already have one account connected? See the quick steps to add a 2nd or multiple Instagram accounts."
+                placement="top"
+              >
+                <button
+                  type="button"
+                  onClick={() => setMultiGuideOpen(true)}
+className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                    guideOpen
+                      ? 'bg-[#0F172A] text-[#DEC07A] border-[#0F172A]'
+                      : 'bg-[#FCF8EF] text-[#8C671D] border-[#DEC07A]/60 hover:border-[#B88A2E]'
+                  }`}                >
+                  <Users size={13} />
+                  <span>How to Connect Multiple Instagram Accounts</span>
+                </button>
+              </Tooltip>
+            </div>
             <p className="text-xs text-[#737373] m-0">
-Connect one or more Instagram Business or Creator accounts to manage DMs, comments, and posts in one place.
-
+              Connect <strong>unlimited</strong> Instagram Business or Creator accounts to manage DMs, comments, stories, and posts in one place.
             </p>
           </div>
-         <Button
-  type="primary"
-  size="large"
-  icon={<InstagramBrandIcon size={24} />}
-  loading={connectMutation.isPending}
-  disabled={!canManageAccounts || loadingConfig}
-  onClick={() => connectMutation.mutate(activeMethod)}
-  className="
-    !h-12 !rounded-xl !border-0
-    !bg-gradient-to-r
-    !from-[#E1306C] !via-[#9B36D3] !to-[#F77737]
-    !px-6 !font-extrabold !text-white
-    !shadow-[0_5px_20px_rgba(225,48,108,0.3)]
-    transition-colors duration-300
-    hover:!brightness-110
-    hover:!shadow-[0_8px_25px_rgba(225,48,108,0.4)]
-    active:!brightness-95
-    disabled:!opacity-50
-  "
->
-  <span className="font-extrabold tracking-wide">
-    Connect Instagram
-  </span>
-</Button>
+          <Tooltip
+            title="Redirects securely to Meta to authorize your selected Instagram account. You choose which permissions to grant."
+            placement="top"
+          >
+            <Button
+              type="primary"
+              size="large"
+              icon={<InstagramBrandIcon size={24} />}
+              loading={connectMutation.isPending}
+              disabled={!canManageAccounts || loadingConfig}
+              onClick={() => connectMutation.mutate(activeMethod)}
+              style={{
+                background:
+                  'linear-gradient(45deg, #F09433 0%, #E6683C 25%, #DC2743 50%, #CC2366 75%, #BC1888 100%)',
+              }}
+              className="
+                !h-12 !rounded-xl !border-0
+                !px-6 !font-extrabold !text-white
+                !shadow-[0_6px_22px_rgba(220,39,67,0.35)]
+                transition-all duration-300
+                hover:!brightness-110
+                hover:!shadow-[0_8px_28px_rgba(220,39,67,0.45)]
+                active:!scale-[0.98]
+                disabled:!opacity-50
+              "
+            >
+              <span className="font-extrabold tracking-wide">
+                Connect Instagram
+              </span>
+            </Button>
+          </Tooltip>
         </div>
+
+        {/* Guided Step-by-Step Instagram Connection Onboarding Hint */}
+        {guideOpen && (
+          <div className="rounded-xl border border-[#DEC07A]/60 bg-[#FCF8EF]/80 p-4 space-y-3 transition-all">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-[#0F172A] text-[#DEC07A] flex items-center justify-center text-xs font-extrabold">
+                  4
+                </span>
+                <span className="text-xs sm:text-sm font-bold text-[#182230]">
+                  Quick 4-Step Guide to Connect Instagram
+                </span>
+              </div>
+              <span className="text-[11px] font-semibold text-[#8C671D] hidden sm:inline">
+                Takes less than 2 minutes
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="rounded-lg bg-white border border-[#E8E2D5] p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#B88A2E]">
+                    Step 1
+                  </span>
+                  <Tooltip title="Personal Instagram profiles cannot be connected via Meta API. Switching takes 10 seconds inside the Instagram app.">
+                    <Info size={13} className="text-[#8C671D] cursor-help" />
+                  </Tooltip>
+                </div>
+                <p className="text-xs font-bold text-[#262626] m-0">
+                  Use a Professional Account
+                </p>
+                <p className="text-[11px] text-[#667085] m-0 leading-snug">
+                  In Instagram Settings &gt; Account type, switch to a <strong>Business</strong> or <strong>Creator</strong> account.
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-white border border-[#E8E2D5] p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#B88A2E]">
+                    Step 2
+                  </span>
+                  <Tooltip title="Linking your Facebook Page unlocks full DM, comment, story reply, and insight permissions.">
+                    <Info size={13} className="text-[#8C671D] cursor-help" />
+                  </Tooltip>
+                </div>
+                <p className="text-xs font-bold text-[#262626] m-0">
+                  Link Your Facebook Page
+                </p>
+                <p className="text-[11px] text-[#667085] m-0 leading-snug">
+                  Connect your Instagram account to the Facebook Page you admin via Meta Account Center.
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-white border border-[#E8E2D5] p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#B88A2E]">
+                    Step 3
+                  </span>
+                  <Tooltip title="Facebook Login for Business is recommended for agencies and teams managing connected Pages.">
+                    <Info size={13} className="text-[#8C671D] cursor-help" />
+                  </Tooltip>
+                </div>
+                <p className="text-xs font-bold text-[#262626] m-0">
+                  Pick Login Option Below
+                </p>
+                <p className="text-[11px] text-[#667085] m-0 leading-snug">
+                  Select <strong>Facebook Login for Business</strong> (recommended) or <strong>Instagram Login (Direct)</strong>.
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-white border border-[#E8E2D5] p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#B88A2E]">
+                    Step 4
+                  </span>
+                  <Tooltip title="Keep all message, comment, and content permission toggles ON during Meta's approval screen.">
+                    <Info size={13} className="text-[#8C671D] cursor-help" />
+                  </Tooltip>
+                </div>
+                <p className="text-xs font-bold text-[#262626] m-0">
+                  Grant All Permissions
+                </p>
+                <p className="text-[11px] text-[#667085] m-0 leading-snug">
+                  Click <strong>Connect Instagram</strong>, approve all requested permissions in Meta, and you are live.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="pt-3 border-t border-[#F5EBD3] space-y-2.5">
          
@@ -285,6 +447,9 @@ Connect one or more Instagram Business or Creator accounts to manage DMs, commen
                   <span className="text-xs font-bold text-[#262626]">
                     Instagram Login (Direct)
                   </span>
+                  <Tooltip title="Best if you manage a standalone Instagram Professional account without needing a linked Facebook Page.">
+                    <Info size={13} className="text-[#8C671D] cursor-help" />
+                  </Tooltip>
                 </div>
                 <p className="text-[11px] text-[#737373] m-0 mt-1">
                   Sign in directly with your Instagram Business or Creator account for DM, comment, and publishing automations
@@ -322,6 +487,9 @@ Connect one or more Instagram Business or Creator accounts to manage DMs, commen
                       Recommended
                     </Tag>
                   )}
+                  <Tooltip title="Recommended for full Meta Business integration: connects your Facebook Page + linked Instagram Business account in one authorization.">
+                    <Info size={13} className="text-[#8C671D] cursor-help" />
+                  </Tooltip>
                 </div>
                 <p className="text-[11px] text-[#737373] m-0 mt-1">
                   Connect your Instagram Business account through its linked Facebook Page for DMs, comments, stories, and publishing.
@@ -514,6 +682,95 @@ Connect one or more Instagram Business or Creator accounts to manage DMs, commen
           </div>
         )}
       </div>
+      <Modal
+        open={multiGuideOpen}
+        onCancel={() => setMultiGuideOpen(false)}
+        footer={[
+          <Button
+            key="close"
+            type="primary"
+            onClick={() => setMultiGuideOpen(false)}
+          >
+            Got it
+          </Button>,
+        ]}
+        title={
+          <div className="flex items-center gap-2 text-[#182230]">
+            <div className="w-7 h-7 rounded-lg bg-[#0F172A] flex items-center justify-center shrink-0">
+              <Users size={14} className="text-[#DEC07A]" />
+            </div>
+            <span className="text-sm font-extrabold">
+              How to Connect Multiple Instagram Accounts
+            </span>
+          </div>
+        }
+        width={560}
+      >
+        <div className="space-y-4 pt-2 text-xs text-[#334155]">
+          <p className="m-0 text-[#64748B]">
+            Your workspace supports <strong>unlimited</strong> Instagram Business / Creator accounts (currently <strong>{connectedAccountsCount} connected</strong>). Existing accounts stay safe when you add a new one.
+          </p>
+
+          <div className="rounded-xl border border-[#DEC07A]/60 bg-[#FCF8EF]/80 p-3.5 space-y-2">
+            <div className="flex items-center gap-2">
+              <InstagramBrandIcon size={16} />
+              <span className="font-extrabold text-[#182230]">
+                Using Instagram Login (Direct)
+              </span>
+            </div>
+            <ol className="m-0 pl-4 space-y-1.5 text-[#334155]">
+              <li>
+                Open{' '}
+                <a
+                  href="https://www.instagram.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-[#8C671D] underline"
+                >
+                  instagram.com
+                </a>{' '}
+                in a new tab and <strong>Log out</strong> of the current account (or switch accounts).
+              </li>
+              <li>
+                Sign in with your <strong>2nd Instagram Business / Creator</strong> account.
+              </li>
+              <li>
+                Return here and click <strong>Connect Instagram</strong> → review the new username → click <strong>Allow</strong>.
+              </li>
+            </ol>
+            <p className="m-0 pt-1 text-[11px] text-[#64748B]">
+              <strong>Tip:</strong> You can also open this page in an <strong>Incognito / Private Window</strong> to connect the next account without logging out.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-2">
+            <div className="flex items-center gap-2">
+              <FacebookBrandIcon size={16} />
+              <span className="font-extrabold text-[#182230]">
+                Using Facebook Login for Business
+              </span>
+            </div>
+            <ol className="m-0 pl-4 space-y-1.5 text-[#334155]">
+              <li>
+                Click <strong>Connect Instagram</strong>.
+              </li>
+              <li>
+                In the Meta popup, click <strong>Edit previous settings / Edit settings</strong>.
+              </li>
+              <li>
+                Tick <strong>all</strong> Facebook Pages / Instagram accounts you want connected → click <strong>Save</strong> → <strong>Continue</strong>.
+              </li>
+            </ol>
+          </div>
+
+          <div className="rounded-lg bg-[#0F172A] px-3.5 py-2.5 text-[11px] text-[#E2E8F0] flex items-start gap-2">
+            <CheckCircle2 size={14} className="text-[#DEC07A] shrink-0 mt-0.5" />
+            <span>
+              Once linked, both accounts appear under <strong>Linked Instagram Accounts</strong>. Use the <strong>Account Selector</strong> dropdown on Automations, Inbox, and Posts &amp; Reels to manage each account separately.
+            </span>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

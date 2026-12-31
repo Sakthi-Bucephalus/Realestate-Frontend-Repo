@@ -4,11 +4,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
 import { useAuth } from '../../context/AuthContext';
+import { OnboardingWelcomeModal } from '../common/OnboardingWelcomeModal';
 
 export const AppLayout = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, isMD, hasModule } = useAuth();
   const location = useLocation();
 
   const subscription = user?.subscription;
@@ -59,6 +60,12 @@ export const AppLayout = () => {
           </AnimatePresence>
         </main>
       </div>
+
+      {/* First-Time Onboarding Celebration Popup */}
+      <OnboardingWelcomeModal
+        user={user}
+        canAccessLeads={isMD || hasModule('leads')}
+      />
     </div>
   );
 };

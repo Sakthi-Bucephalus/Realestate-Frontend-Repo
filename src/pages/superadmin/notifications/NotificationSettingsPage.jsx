@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSuperAdminNotifications } from '../../../context/SuperAdminNotificationContext';
+import { playSuccessSound, playFailureSound } from '../../../utils/notificationSound';
 import { Volume2, VolumeX, Play, Save, Bell, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Switch, Slider, message } from 'antd';
 
@@ -8,12 +9,18 @@ export const NotificationSettingsPage = () => {
   const [draft, setDraft] = useState(soundPrefs);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    setDraft(soundPrefs);
+  }, [soundPrefs]);
+
   const handleSave = async () => {
     try {
       setSaving(true);
       await updatePreferences(draft);
+      playSuccessSound({ volume: draft.volume });
       message.success('Notification sound settings saved!');
     } catch {
+      playFailureSound({ volume: draft.volume });
       message.error('Failed to save notification settings');
     } finally {
       setSaving(false);
@@ -77,7 +84,7 @@ export const NotificationSettingsPage = () => {
         {!audioUnlocked && (
           <button
             type="button"
-            onClick={() => handleUnlockAndPreview('payment')}
+            onClick={() => handleUnlockAndPreview('success')}
             className="px-3.5 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs shrink-0"
           >
             Enable &amp; Test Sound
@@ -178,13 +185,13 @@ export const NotificationSettingsPage = () => {
           <div className="space-y-3 text-xs">
             <div className="p-3.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
               <div>
-                <div className="font-bold text-slate-900">New Payment Request Chime</div>
-                <div className="text-[11px] text-slate-500">Crisp three-note gold chime</div>
+                <div className="font-bold text-slate-900">Sound File 1 — Success Sound</div>
+                <div className="text-[11px] text-slate-500">Plays on payment approval, subscription activation, and successful actions</div>
               </div>
               <button
                 type="button"
-                onClick={() => handleUnlockAndPreview('payment')}
-                className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 font-bold inline-flex items-center gap-1.5"
+                onClick={() => handleUnlockAndPreview('success')}
+                className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold inline-flex items-center gap-1.5"
               >
                 <Play className="w-3.5 h-3.5" /> Preview
               </button>
@@ -192,27 +199,13 @@ export const NotificationSettingsPage = () => {
 
             <div className="p-3.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
               <div>
-                <div className="font-bold text-slate-900">New Owner Registration Chime</div>
-                <div className="text-[11px] text-slate-500">Soft ascending two-note chime</div>
+                <div className="font-bold text-slate-900">Sound File 2 — Failure Sound</div>
+                <div className="text-[11px] text-slate-500">Plays on payment rejection, payment failure, and failed operations</div>
               </div>
               <button
                 type="button"
-                onClick={() => handleUnlockAndPreview('registration')}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 font-bold inline-flex items-center gap-1.5"
-              >
-                <Play className="w-3.5 h-3.5" /> Preview
-              </button>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
-              <div>
-                <div className="font-bold text-slate-900">System &amp; Expiry Alert Chime</div>
-                <div className="text-[11px] text-slate-500">Subtle two-note alert tone</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleUnlockAndPreview('alert')}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 font-bold inline-flex items-center gap-1.5"
+                onClick={() => handleUnlockAndPreview('failure')}
+                className="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-800 hover:bg-rose-100 font-bold inline-flex items-center gap-1.5"
               >
                 <Play className="w-3.5 h-3.5" /> Preview
               </button>

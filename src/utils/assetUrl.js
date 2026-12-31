@@ -1,5 +1,5 @@
 export const getBackendOrigin = () => {
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const apiUrl = import.meta.env.VITE_API_URL || 'https://api.levoralead.in/api';
   return apiUrl.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
 };
 

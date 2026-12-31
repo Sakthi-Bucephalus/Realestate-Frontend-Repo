@@ -1,11 +1,15 @@
-import React from 'react';
-import { Dropdown, Badge, Avatar } from 'antd';
+import React, { useEffect, useRef, useState } from 'react';
+import { Dropdown, Badge, Modal, message } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, Menu, Shield, LogOut, CheckCircle, AlertTriangle, CreditCard } from 'lucide-react';
+import { Bell, Menu, Shield, LogOut, CheckCircle, AlertTriangle, CreditCard, UserCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import levoraIcon from '../../assets/levoralead-icon.png';
+import { ProfileAvatar } from '../common/ProfileAvatar';
+import { ProfileImageUploader } from '../common/ProfileImageUploader';
+import { MetaTechProviderBadge } from '../common/MetaTechProviderBadge';
+import { playSuccessSound, playFailureSound } from '../../utils/notificationSound';
 
 const formatRoleLabel = (role) => {
   const map = {
@@ -25,8 +29,36 @@ const formatRoleLabel = (role) => {
 };
 
 export const Navbar = ({ setMobileOpen }) => {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  const handleAvatarUpload = async ({ imageBase64, mimeType }) => {
+    try {
+      const res = await api.post('/auth/profile-image', { imageBase64, mimeType });
+      if (res.data?.success) {
+        await refreshUser();
+        playSuccessSound();
+        message.success('Profile image updated!');
+      }
+    } catch (err) {
+      playFailureSound();
+      throw err;
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    try {
+      const res = await api.delete('/auth/profile-image');
+      if (res.data?.success) {
+        await refreshUser();
+        message.success('Profile image removed');
+      }
+    } catch (err) {
+      playFailureSound();
+      throw err;
+    }
+  };
 
   // Fetch subscription overview for dynamic expiry reminder banner
   const { data: subOverview } = useQuery({
@@ -53,6 +85,39 @@ export const Navbar = ({ setMobileOpen }) => {
 
   const unreadCount = notifData?.unreadCount || 0;
   const notifications = notifData?.data || [];
+
+  // Play supplied notification audio only when genuinely new unread alerts arrive after initial baseline
+  const knownNotifIdsRef = useRef(null);
+  useEffect(() => {
+    if (!notifData) return;
+    const currentIds = new Set(notifications.map((n) => n?._id).filter(Boolean));
+    if (knownNotifIdsRef.current === null) {
+      knownNotifIdsRef.current = currentIds;
+      return;
+    }
+
+    const newUnread = notifications.filter(
+      (n) => n?._id && !n.isRead && !knownNotifIdsRef.current.has(n._id)
+    );
+    currentIds.forEach((id) => knownNotifIdsRef.current.add(id));
+
+    if (newUnread.length > 0) {
+      const latest = newUnread[0];
+      const textSignal = `${latest?.type || ''} ${latest?.title || ''} ${latest?.message || ''}`.toLowerCase();
+      const isFailureAlert =
+        textSignal.includes('reject') ||
+        textSignal.includes('fail') ||
+        textSignal.includes('expire') ||
+        textSignal.includes('alert') ||
+        textSignal.includes('warning');
+
+      if (isFailureAlert) {
+        playFailureSound({ eventId: `user-notif-${latest._id}` });
+      } else {
+        playSuccessSound({ eventId: `user-notif-${latest._id}` });
+      }
+    }
+  }, [notifData, notifications]);
 
   const handleMarkAllRead = async () => {
     try {
@@ -128,6 +193,15 @@ export const Navbar = ({ setMobileOpen }) => {
       ),
     },
     { type: 'divider' },
+    {
+      key: 'my-profile',
+      label: (
+        <span className="flex items-center gap-2 text-xs font-medium">
+          <UserCircle size={14} className="text-[#B88A2E]" /> My Profile &amp; Photo
+        </span>
+      ),
+      onClick: () => setProfileModalOpen(true),
+    },
     {
       key: 'subscription',
       label: (
@@ -211,7 +285,7 @@ export const Navbar = ({ setMobileOpen }) => {
           </div>
           <div className="truncate">
             <h2 className="text-xs sm:text-sm font-bold text-[#262626] m-0 truncate">
-              {user?.organizationName || 'EstateFlow Real Estate'}
+              {user?.organizationName || 'LevoraLead'}
             </h2>
             <span className="hidden sm:block text-[11px] text-[#737373] truncate">
               {user?.department} • {user?.designation}
@@ -220,8 +294,16 @@ export const Navbar = ({ setMobileOpen }) => {
         </div>
       </div>
 
-      {/* Right: Notifications & Profile */}
-      <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
+      {/* Right: Meta Tech Provider, Notifications & Profile */}
+      <div className="flex items-center space-x-2 sm:space-x-3.5 flex-shrink-0">
+        {/* Official Meta Tech Provider Badge */}
+        <div
+          className="hidden md:flex items-center px-3 py-1 rounded-lg bg-white border border-[#E8E2D5] shadow-xs shrink-0"
+          title="Official Meta Tech Provider"
+        >
+          <MetaTechProviderBadge heightClass="h-7" />
+        </div>
+
         {/* Notifications Dropdown */}
         <Dropdown
           dropdownRender={() => notificationMenu}
@@ -238,9 +320,11 @@ export const Navbar = ({ setMobileOpen }) => {
         {/* User Profile Pill */}
         <Dropdown menu={{ items: profileMenuItems }} trigger={['click']} placement="bottomRight">
           <button className="flex items-center space-x-2 p-1 rounded-lg hover:bg-[#FCF8EF] border border-transparent hover:border-[#E8E2D5] transition-all">
-            <Avatar className="bg-[#B88A2E] text-white font-bold text-xs w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center">
-              {user?.firstName?.charAt(0) || 'U'}
-            </Avatar>
+            <ProfileAvatar
+              src={user?.avatar}
+              name={user?.fullName || `${user?.firstName || ''} ${user?.lastName || ''}`}
+              size="sm"
+            />
             <span className="hidden md:block text-xs font-bold text-[#262626] max-w-[120px] truncate">
               {user?.firstName}
             </span>
@@ -248,6 +332,33 @@ export const Navbar = ({ setMobileOpen }) => {
         </Dropdown>
       </div>
     </header>
+
+    <Modal
+      open={profileModalOpen}
+      onCancel={() => setProfileModalOpen(false)}
+      footer={null}
+      title={<span className="text-sm font-extrabold text-[#182230]">My Profile &amp; Profile Photo</span>}
+    >
+      <div className="space-y-4 pt-2">
+        <ProfileImageUploader
+          currentAvatar={user?.avatar}
+          name={user?.fullName || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()}
+          subtitle={`${formatRoleLabel(user?.role)} • ${user?.email || ''}`}
+          onUpload={handleAvatarUpload}
+          onRemove={handleAvatarRemove}
+        />
+        <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#F8F8F6] border border-[#E8E2D5] text-xs">
+          <div>
+            <span className="text-[#737373] block text-[11px]">Organization</span>
+            <span className="font-bold text-[#182230]">{user?.organizationName || 'LevoraLead'}</span>
+          </div>
+          <div>
+            <span className="text-[#737373] block text-[11px]">Phone</span>
+            <span className="font-bold text-[#182230]">{user?.phone || 'Not set'}</span>
+          </div>
+        </div>
+      </div>
+    </Modal>
     </>
   );
 };

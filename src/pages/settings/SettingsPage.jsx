@@ -28,6 +28,8 @@ import {
   Layers,
 } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
+import { ProfileImageUploader } from '../../components/common/ProfileImageUploader';
+import { playSuccessSound, playFailureSound } from '../../utils/notificationSound';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
@@ -304,6 +306,58 @@ export const SettingsPage = () => {
   ];
 
   const tabItems = [
+    {
+      key: 'my-profile',
+      label: (
+        <span className="flex items-center gap-1.5 text-xs font-bold">
+          <CheckCircle2 size={15} /> My Profile &amp; Photo
+        </span>
+      ),
+      children: (
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-[#E8E2D5] shadow-card max-w-2xl space-y-4">
+          <ProfileImageUploader
+            currentAvatar={user?.avatar}
+            name={user?.fullName || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()}
+            subtitle={`${user?.role || ''} • ${user?.email || ''}`}
+            onUpload={async ({ imageBase64, mimeType }) => {
+              try {
+                const res = await api.post('/auth/profile-image', { imageBase64, mimeType });
+                if (res.data?.success) {
+                  await refreshUser();
+                  playSuccessSound();
+                  message.success('Profile image updated!');
+                }
+              } catch (err) {
+                playFailureSound();
+                throw err;
+              }
+            }}
+            onRemove={async () => {
+              try {
+                const res = await api.delete('/auth/profile-image');
+                if (res.data?.success) {
+                  await refreshUser();
+                  message.success('Profile image removed');
+                }
+              } catch (err) {
+                playFailureSound();
+                throw err;
+              }
+            }}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs p-4 rounded-xl bg-[#F8F8F6] border border-[#E8E2D5]">
+            <div>
+              <span className="text-[#737373] block text-[11px]">Email Address</span>
+              <span className="font-bold text-[#262626]">{user?.email || '—'}</span>
+            </div>
+            <div>
+              <span className="text-[#737373] block text-[11px]">Phone Number</span>
+              <span className="font-bold text-[#262626]">{user?.phone || 'Not set'}</span>
+            </div>
+          </div>
+        </div>
+      ),
+    },
     {
       key: 'profile',
       label: (

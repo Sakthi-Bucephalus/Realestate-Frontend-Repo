@@ -4,6 +4,7 @@ import { Form, Input, Button, message, Steps, Alert } from 'antd';
 import { Building2, ShieldCheck, Mail, KeyRound, CheckCircle2, ArrowRight, RotateCw, Lock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import { markOnboardingWelcomePending } from '../../components/common/OnboardingWelcomeModal';
 
 export const BootstrapSetup = () => {
   const navigate = useNavigate();
@@ -72,6 +73,7 @@ export const BootstrapSetup = () => {
       message.success('Managing Director account successfully verified and activated!');
       localStorage.setItem('estateflow_token', res.data.token);
       localStorage.setItem('estateflow_user', JSON.stringify(res.data.user));
+      markOnboardingWelcomePending(res.data.user, form.getFieldValue('organizationName'));
 
       // Redirect directly to the MD Dashboard
       setTimeout(() => {

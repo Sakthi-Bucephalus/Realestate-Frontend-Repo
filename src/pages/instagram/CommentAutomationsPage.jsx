@@ -9,8 +9,11 @@ import {
   Popconfirm,
   Select,
   Skeleton,
+  Space,
   Switch,
+  Table,
   Tag,
+  Tooltip,
   message,
 } from 'antd';
 import {
@@ -24,6 +27,8 @@ import {
   Image as ImageIcon,
   Layers,
   ExternalLink,
+  Edit3,
+  Zap,
 } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { AccountSelector } from '../../components/instagram/AccountSelector';
@@ -50,6 +55,10 @@ export const CommentAutomationsPage = () => {
   const [selectedMedia, setSelectedMedia] = useState(null); // null => ALL media
   const [selectedAutomationId, setSelectedAutomationId] = useState(null);
   const [sampleComment, setSampleComment] = useState('Interested! Please send price & brochure.');
+
+  // Data Table Filters
+  const [ruleSearch, setRuleSearch] = useState('');
+  const [ruleStatusFilter, setRuleStatusFilter] = useState('ALL');
 
   // Form State
   const [name, setName] = useState('Comment-to-DM Lead Capture');
@@ -137,15 +146,251 @@ export const CommentAutomationsPage = () => {
 
   const deleteMutation = useMutation({
     mutationFn: (id) => instagramApi.deleteAutomation(id),
-    onSuccess: () => {
-      message.success('Comment automation deleted.');
-      handleNewAutomation();
+    onSuccess: (_, deletedId) => {
+      message.success('Automation deleted successfully.');
+      if (selectedAutomationId === deletedId) {
+        handleNewAutomation();
+      }
       queryClient.invalidateQueries({ queryKey: ['instagram-automations'] });
+      queryClient.invalidateQueries({ queryKey: ['instagram-overview'] });
     },
     onError: (err) => {
-      message.error(err?.response?.data?.message || 'Failed to delete.');
+      message.error(err?.response?.data?.message || 'Failed to delete automation.');
     },
   });
+
+  const toggleStatusMutation = useMutation({
+    mutationFn: ({ id, status: nextStatus }) =>
+      instagramApi.toggleAutomation(id, nextStatus),
+    onSuccess: (res, vars) => {
+      message.success(
+        vars.status === 'ACTIVE'
+          ? 'Automation set to Active.'
+          : 'Automation set to Inactive (Paused).'
+      );
+      if (selectedAutomationId === vars.id) {
+        setStatus(res?.data?.status || vars.status);
+      }
+      queryClient.invalidateQueries({ queryKey: ['instagram-automations'] });
+      queryClient.invalidateQueries({ queryKey: ['instagram-overview'] });
+    },
+    onError: (err) => {
+      message.error(err?.response?.data?.message || 'Failed to update automation status.');
+    },
+  });
+
+  const filteredAutomations = useMemo(() => {
+    const q = ruleSearch.trim().toLowerCase();
+    return automations.filter((item) => {
+      if (ruleStatusFilter !== 'ALL' && item.status !== ruleStatusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        item.name,
+        item.triggers?.mediaCaption,
+        item.response?.messageText,
+        ...(item.triggers?.keywords || []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [automations, ruleSearch, ruleStatusFilter]);
+
+  const activeRuleCount = useMemo(
+    () => automations.filter((a) => a.status === 'ACTIVE').length,
+    [automations]
+  );
+  const inactiveRuleCount = useMemo(
+    () => automations.filter((a) => a.status !== 'ACTIVE').length,
+    [automations]
+  );
+
+  const automationColumns = [
+    {
+      title: 'Automation Rule',
+      key: 'name',
+      width: 220,
+      render: (_, record) => (
+        <div className="min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              loadAutomationIntoForm(record);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="text-left text-xs font-bold text-[#182230] hover:text-[#8C671D] transition-colors line-clamp-1 p-0 bg-transparent border-0 cursor-pointer"
+          >
+            {record.name}
+          </button>
+          <p className="text-[11px] text-[#737373] line-clamp-1 m-0 mt-0.5">
+            {record.response?.messageText || '—'}
+          </p>
+        </div>
+      ),
+    },
+    {
+      title: 'Post / Reel Target',
+      key: 'target',
+      width: 230,
+      render: (_, record) => {
+        const isAll = !record.triggers?.mediaId || record.triggers.mediaId === 'ALL';
+        if (isAll) {
+          return (
+            <div className="flex items-center gap-2">
+              <div className="w-10 h-10 rounded-lg bg-[#FCF8EF] border border-[#DEC07A]/60 flex items-center justify-center shrink-0">
+                <Layers size={16} className="text-[#8C671D]" />
+              </div>
+              <div className="min-w-0">
+                <Tag color="gold" className="m-0 text-[10px] font-bold">
+                  ALL POSTS &amp; REELS
+                </Tag>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-[#0F172A] overflow-hidden flex items-center justify-center shrink-0 border border-[#E8E2D5]">
+              {record.triggers?.mediaThumbnailUrl ? (
+                <img
+                  src={record.triggers.mediaThumbnailUrl}
+                  alt="Target media"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Film size={15} className="text-[#DEC07A]" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-[#262626] line-clamp-1 m-0">
+                {record.triggers?.mediaCaption || 'Selected Media'}
+              </p>
+              <Tag
+                color={record.triggers?.mediaType === 'REELS' ? 'purple' : 'blue'}
+                className="m-0 mt-0.5 text-[9px] font-bold"
+              >
+                {record.triggers?.mediaType || 'POST'}
+              </Tag>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Trigger & Keywords',
+      key: 'triggers',
+      width: 210,
+      render: (_, record) => {
+        const kws = record.triggers?.keywords || [];
+        return (
+          <div className="space-y-1">
+            <Tag className="m-0 text-[9px] font-bold uppercase bg-[#F8F8F6] border-[#E8E2D5] text-[#525252]">
+              {record.triggers?.matchType || 'CONTAINS'}
+            </Tag>
+            <div className="flex flex-wrap gap-1">
+              {kws.length === 0 ? (
+                <span className="text-[11px] text-[#94A3B8]">Any comment</span>
+              ) : (
+                kws.slice(0, 3).map((kw) => (
+                  <Tag key={kw} color="default" className="m-0 text-[10px]">
+                    {kw}
+                  </Tag>
+                ))
+              )}
+              {kws.length > 3 && (
+                <Tag className="m-0 text-[10px]">+{kws.length - 3}</Tag>
+              )}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Stats',
+      key: 'stats',
+      width: 145,
+      render: (_, record) => (
+        <div className="text-[11px] text-[#525252] space-y-0.5">
+          <div>
+            Triggered: <strong className="text-[#182230]">{record.stats?.triggeredCount ?? 0}</strong>
+          </div>
+          <div>
+            DMs Sent: <strong className="text-emerald-700">{record.stats?.sentCount ?? 0}</strong>
+          </div>
+          <div>
+            Leads: <strong className="text-[#8C671D]">{record.stats?.leadsGeneratedCount ?? 0}</strong>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: 'Status',
+      key: 'status',
+      width: 140,
+      render: (_, record) => {
+        const isActive = record.status === 'ACTIVE';
+        const isUpdating =
+          toggleStatusMutation.isPending &&
+          toggleStatusMutation.variables?.id === record._id;
+        return (
+          <div className="flex items-center gap-2">
+            <Switch
+              size="small"
+              checked={isActive}
+              loading={isUpdating}
+              onChange={(checked) =>
+                toggleStatusMutation.mutate({
+                  id: record._id,
+                  status: checked ? 'ACTIVE' : 'PAUSED',
+                })
+              }
+            />
+            <Tag
+              color={isActive ? 'success' : record.status === 'DRAFT' ? 'default' : 'warning'}
+              className="m-0 text-[10px] font-bold"
+            >
+              {isActive ? 'ACTIVE' : record.status === 'DRAFT' ? 'DRAFT' : 'INACTIVE'}
+            </Tag>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 110,
+      fixed: 'right',
+      render: (_, record) => (
+        <Space size="small">
+          <Tooltip title="Edit Automation">
+            <Button
+              size="small"
+              icon={<Edit3 size={13} />}
+              onClick={() => {
+                loadAutomationIntoForm(record);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          </Tooltip>
+          <Popconfirm
+            title="Delete this automation?"
+            description="This will permanently remove this Post / Reel automation rule."
+            onConfirm={() => deleteMutation.mutate(record._id)}
+            okText="Delete"
+            okButtonProps={{ danger: true, loading: deleteMutation.isPending }}
+            cancelText="Cancel"
+          >
+            <Tooltip title="Delete Automation">
+              <Button size="small" danger icon={<Trash2 size={13} />} />
+            </Tooltip>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
 
   const loadAutomationIntoForm = (auto) => {
     setSelectedAutomationId(auto._id);
@@ -668,6 +913,88 @@ export const CommentAutomationsPage = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Configured Posts & Reels Automations Data Table */}
+      <div className="bg-white rounded-xl border border-[#E8E2D5] shadow-subtle overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E8E2D5] bg-[#FCF8EF]/60 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-[#0F172A] flex items-center justify-center shrink-0">
+              <Zap size={17} className="text-[#DEC07A]" />
+            </div>
+            <div>
+              <h3 className="text-sm font-extrabold text-[#182230] m-0">
+                Posts &amp; Reels Automations
+              </h3>
+              <p className="text-[11px] text-[#737373] m-0">
+                Manage, activate/deactivate, edit, or delete all configured post and reel comment automations.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Tag color="default" className="m-0 text-[11px] font-bold px-2.5 py-0.5">
+              Total: {automations.length}
+            </Tag>
+            <Tag color="success" className="m-0 text-[11px] font-bold px-2.5 py-0.5">
+              Active: {activeRuleCount}
+            </Tag>
+            <Tag color="warning" className="m-0 text-[11px] font-bold px-2.5 py-0.5">
+              Inactive: {inactiveRuleCount}
+            </Tag>
+          </div>
+        </div>
+
+        <div className="px-5 py-3 border-b border-[#F0EAE0] flex flex-wrap items-center justify-between gap-3">
+          <Input
+            prefix={<Search size={14} className="text-[#737373]" />}
+            placeholder="Search rule name, caption, keyword..."
+            value={ruleSearch}
+            onChange={(e) => setRuleSearch(e.target.value)}
+            allowClear
+            className="w-full sm:w-72"
+          />
+          <Select
+            value={ruleStatusFilter}
+            onChange={setRuleStatusFilter}
+            className="w-44"
+            options={[
+              { value: 'ALL', label: 'All Statuses' },
+              { value: 'ACTIVE', label: 'Active' },
+              { value: 'PAUSED', label: 'Inactive (Paused)' },
+              { value: 'DRAFT', label: 'Draft' },
+            ]}
+          />
+        </div>
+
+        <Table
+          rowKey="_id"
+          loading={loadingAutos}
+          columns={automationColumns}
+          dataSource={filteredAutomations}
+          scroll={{ x: 960 }}
+          pagination={{
+            pageSize: 10,
+            showSizeChanger: true,
+            pageSizeOptions: ['5', '10', '20', '50'],
+            showTotal: (total) => `${total} automation${total === 1 ? '' : 's'}`,
+          }}
+          locale={{
+            emptyText: (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="No Post or Reel automations configured yet. Create one above."
+              />
+            ),
+          }}
+          rowClassName={(record) =>
+            record._id === selectedAutomationId
+              ? 'bg-[#FCF8EF]'
+              : record.status !== 'ACTIVE'
+                ? 'opacity-80'
+                : ''
+          }
+        />
       </div>
     </div>
   );

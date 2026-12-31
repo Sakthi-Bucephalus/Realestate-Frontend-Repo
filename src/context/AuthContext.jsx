@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
+import { clearOnboardingWelcomePending } from '../components/common/OnboardingWelcomeModal';
+import { markUserHasAccount, shouldRefreshToken } from '../utils/authNavigation';
 
 const AuthContext = createContext(null);
 
@@ -17,7 +19,7 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => localStorage.getItem('estateflow_token'));
   const [loading, setLoading] = useState(true);
 
-  // Fetch current user details on mount to verify session
+  // Fetch current user details on mount to verify session and silently roll 30-day token
   useEffect(() => {
     const initAuth = async () => {
       const storedToken = localStorage.getItem('estateflow_token');
@@ -27,9 +29,28 @@ export const AuthProvider = ({ children }) => {
           if (res.data.success) {
             setUser(res.data.user);
             localStorage.setItem('estateflow_user', JSON.stringify(res.data.user));
+            markUserHasAccount();
+
+            // Silently extend the 30-day rolling session when valid and nearing refresh window
+            if (shouldRefreshToken(storedToken, 20)) {
+              try {
+                const refreshRes = await api.post('/auth/refresh');
+                if (refreshRes.data?.success && refreshRes.data.token) {
+                  setToken(refreshRes.data.token);
+                  localStorage.setItem('estateflow_token', refreshRes.data.token);
+                }
+              } catch {
+                // Non-fatal: keep existing valid token
+              }
+            }
           }
-        } catch {
-          // Handled by axios interceptor if 401
+        } catch (err) {
+          if (err?.response?.status === 401) {
+            setUser(null);
+            setToken(null);
+            localStorage.removeItem('estateflow_token');
+            localStorage.removeItem('estateflow_user');
+          }
         }
       }
       setLoading(false);
@@ -44,17 +65,20 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
     localStorage.setItem('estateflow_token', newToken);
     localStorage.setItem('estateflow_user', JSON.stringify(userData));
+    markUserHasAccount();
   };
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
     if (res.data.success) {
       const { token: newToken, user: userData } = res.data;
+      clearOnboardingWelcomePending();
       queryClient.clear();
       setToken(newToken);
       setUser(userData);
       localStorage.setItem('estateflow_token', newToken);
       localStorage.setItem('estateflow_user', JSON.stringify(userData));
+      markUserHasAccount();
       return userData;
     }
     throw new Error(res.data.message || 'Login failed');

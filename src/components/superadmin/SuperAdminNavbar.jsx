@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useSuperAdminAuth } from '../../context/SuperAdminAuthContext';
 import { useSuperAdminNotifications } from '../../context/SuperAdminNotificationContext';
 import { formatDateIST } from '../../utils/assetUrl';
+import { ProfileAvatar } from '../common/ProfileAvatar';
+import { MetaTechProviderBadge } from '../common/MetaTechProviderBadge';
 import { Dropdown, Badge } from 'antd';
 import {
   LogOut,
@@ -13,6 +15,7 @@ import {
   Volume2,
   VolumeX,
   CheckCheck,
+  UserCog,
 } from 'lucide-react';
 
 export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
@@ -40,20 +43,23 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
     if (pathname.includes('/paid-users')) return 'Paid Users';
     if (pathname.includes('/trial-users')) return 'Free Trial Users';
     if (pathname.includes('/onboarding')) return 'User Onboarding';
-    if (pathname.includes('/owners')) return 'Business & Owners';
-    if (pathname.includes('/subscriptions')) return 'Subscriptions & Trials';
+    if (pathname.includes('/owners')) return 'Owner Management';
+    if (pathname.includes('/users')) return 'User & Role Management';
+    if (pathname.includes('/subscriptions')) return 'Subscription Management';
     if (pathname.includes('/payments')) return 'Payment Requests';
+    if (pathname.includes('/transactions')) return 'Transactions';
+    if (pathname.includes('/profile')) return 'My Profile';
     if (pathname.includes('/settings/subscription')) return 'Subscription Settings';
     if (pathname.includes('/settings/notifications')) return 'Notification Settings';
     if (pathname.includes('/monitoring/instagram')) return 'Instagram Accounts';
     if (pathname.includes('/monitoring/facebook')) return 'Facebook Accounts & Forms';
     if (pathname.includes('/monitoring/automations')) return 'Automation Monitoring';
     if (pathname.includes('/monitoring/health')) return 'Integration Health';
-    if (pathname.includes('/notifications')) return 'Notification Center';
+    if (pathname.includes('/notifications')) return 'Notifications';
     if (pathname.includes('/features')) return 'Feature Entitlements';
     if (pathname.includes('/meta')) return 'Facebook Lead Ads';
     if (pathname.includes('/revenue')) return 'Revenue Analytics';
-    if (pathname.includes('/reports')) return 'Reports & Export';
+    if (pathname.includes('/reports')) return 'Reports & Analytics';
     if (pathname.includes('/audit-logs')) return 'Activity Logs';
     if (pathname.includes('/tickets')) return 'Support Tickets';
     return 'Super Admin Console';
@@ -133,6 +139,12 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
       ),
     },
     {
+      key: 'my-profile',
+      icon: <UserCog className="w-3.5 h-3.5 text-[#B88A2E]" />,
+      label: <span className="text-xs font-semibold text-slate-800">My Profile &amp; Photo</span>,
+      onClick: () => navigate('/superadmin/profile'),
+    },
+    {
       key: 'owner-app',
       icon: <ExternalLink className="w-3.5 h-3.5 text-slate-600" />,
       label: <span className="text-xs font-semibold text-slate-800">Open Owner CRM</span>,
@@ -182,6 +194,14 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        {/* Official Meta Tech Provider Badge */}
+        <div
+          className="hidden lg:flex items-center px-3 py-1 rounded-lg bg-white border border-slate-200/80 shadow-xs shrink-0"
+          title="Official Meta Tech Provider"
+        >
+          <MetaTechProviderBadge heightClass="h-7" />
+        </div>
+
         {/* Audio Activation Indicator */}
         {soundPrefs.soundEnabled && !audioUnlocked ? (
           <button
@@ -226,16 +246,18 @@ export const SuperAdminNavbar = ({ collapsed, setMobileOpen }) => {
         <div className="h-5 w-px bg-slate-200" />
 
         <Dropdown menu={{ items: userMenuItems }} trigger={['click']} placement="bottomRight">
-          <div className="flex items-center gap-2 p-1 sm:p-1.5 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-200">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-[#D6B46A] to-[#B88A2E] text-white font-black text-xs flex items-center justify-center shadow-md shadow-amber-500/20">
-              {admin?.fullName ? admin.fullName.charAt(0).toUpperCase() : 'S'}
-            </div>
+          <div className="flex items-center gap-2 p-1 sm:p-1.5 rounded-xl hover:bg-[#FCF8EF] cursor-pointer transition-colors border border-transparent hover:border-[#E8E2D5]">
+            <ProfileAvatar
+              src={admin?.avatar}
+              name={admin?.fullName || 'Super Admin'}
+              size="sm"
+            />
             <div className="hidden sm:flex flex-col text-left">
-              <span className="text-xs font-bold text-slate-800 leading-tight">
+              <span className="text-xs font-bold text-[#182230] leading-tight">
                 {admin?.fullName || 'Super Admin'}
               </span>
-              <span className="text-[10px] font-semibold text-amber-700 leading-tight">
-                {admin?.role || 'Root Authority'}
+              <span className="text-[10px] font-semibold text-[#8C671D] leading-tight">
+                {admin?.role === 'super_admin' ? 'Root Authority' : admin?.role || 'Admin'}
               </span>
             </div>
           </div>

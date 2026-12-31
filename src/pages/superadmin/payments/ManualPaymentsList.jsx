@@ -4,7 +4,10 @@ import superAdminApi from '../../../services/superAdminApi';
 import { StatusBadge } from '../../../components/superadmin/StatusBadge';
 import { ConfirmModal } from '../../../components/superadmin/ConfirmModal';
 import { DateFilterBar } from '../../../components/superadmin/DateFilterBar';
+import { ProfileAvatar } from '../../../components/common/ProfileAvatar';
+import { useSuperAdminNotifications } from '../../../context/SuperAdminNotificationContext';
 import { formatDateIST, formatCurrencyINR, resolveAssetUrl } from '../../../utils/assetUrl';
+import { playSuccessSound, playFailureSound } from '../../../utils/notificationSound';
 import {
   Search,
   PlusCircle,
@@ -18,21 +21,24 @@ import {
   ExternalLink,
   Image as ImageIcon,
 } from 'lucide-react';
-import { Select, Modal, Input, message, Spin, Checkbox, Avatar } from 'antd';
+import { Select, Modal, Input, message, Spin, Checkbox } from 'antd';
 
 export const ManualPaymentsList = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { refreshPendingPaymentsCount } = useSuperAdminNotifications();
   const initialAction = searchParams.get('action');
   const initialOwnerId = searchParams.get('ownerId') || '';
+  const initialStatus = searchParams.get('status') || '';
 
   const [payments, setPayments] = useState([]);
+  const [newestPending, setNewestPending] = useState(null);
   const [counts, setCounts] = useState({ pending: 0, confirmed: 0, rejected: 0 });
   const [owners, setOwners] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(initialStatus);
   const [paymentMethod, setPaymentMethod] = useState('');
   const [datePreset, setDatePreset] = useState('all_time');
   const [month, setMonth] = useState(new Date().getMonth() + 1);
@@ -95,11 +101,17 @@ export const ManualPaymentsList = () => {
       try {
         setLoading(true);
         const params = buildQueryParams(page);
-        const res = await superAdminApi.get(`/payments?${params.toString()}`);
+        const [res, pendingRes] = await Promise.all([
+          superAdminApi.get(`/payments?${params.toString()}`),
+          superAdminApi.get('/payments?status=pending&limit=1&sortBy=paymentDate&sortOrder=desc'),
+        ]);
         if (res.data.success) {
           setPayments(res.data.data || []);
           setCounts(res.data.counts || { pending: 0, confirmed: 0, rejected: 0 });
           setPagination(res.data.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 });
+        }
+        if (pendingRes.data.success) {
+          setNewestPending(pendingRes.data.data?.[0] || null);
         }
       } catch (err) {
         message.error(err.response?.data?.message || 'Failed to fetch payments');
@@ -158,13 +170,16 @@ export const ManualPaymentsList = () => {
 
       const res = await superAdminApi.post('/payments', payload);
       if (res.data.success) {
+        playSuccessSound();
         message.success(res.data.message);
         setRecordModal(false);
         setFormTxRef('');
         setFormNotes('');
         fetchPayments(1);
+        refreshPendingPaymentsCount();
       }
     } catch (err) {
+      playFailureSound();
       message.error(err.response?.data?.message || 'Failed to record payment');
     } finally {
       setRecordLoading(false);
@@ -180,6 +195,7 @@ export const ManualPaymentsList = () => {
           notes: reason || 'Verified and approved by Super Admin',
         });
         if (res.data.success) {
+          playSuccessSound();
           message.success(res.data.message);
         }
       } else {
@@ -187,6 +203,7 @@ export const ManualPaymentsList = () => {
           reason,
         });
         if (res.data.success) {
+          playFailureSound();
           message.success(res.data.message);
         }
       }
@@ -194,7 +211,9 @@ export const ManualPaymentsList = () => {
       setActionType(null);
       setReceiptModal(false);
       fetchPayments(pagination.page);
+      refreshPendingPaymentsCount();
     } catch (err) {
+      playFailureSound();
       message.error(err.response?.data?.message || `Failed to ${actionType} payment`);
     } finally {
       setActionLoading(false);
@@ -252,35 +271,99 @@ export const ManualPaymentsList = () => {
       </div>
 
       {/* Quick Counts */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div
           onClick={() => setStatus(status === 'pending' ? '' : 'pending')}
-          className={`bg-white border rounded-2xl p-4 shadow-sm cursor-pointer transition-all ${
-            status === 'pending' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200 hover:border-amber-300'
+          className={`bg-white border rounded-xl p-4 shadow-card cursor-pointer transition-all ${
+            status === 'pending' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-[#E8E2D5] hover:border-amber-300'
           }`}
         >
-          <span className="text-[11px] font-semibold text-slate-500 block">Pending Verification</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#667085] block">Pending Verification</span>
           <span className="text-2xl font-black text-amber-700 mt-1 block">{counts.pending}</span>
         </div>
         <div
           onClick={() => setStatus(status === 'confirmed' ? '' : 'confirmed')}
-          className={`bg-white border rounded-2xl p-4 shadow-sm cursor-pointer transition-all ${
-            status === 'confirmed' ? 'border-emerald-400 ring-1 ring-emerald-400' : 'border-slate-200 hover:border-emerald-300'
+          className={`bg-white border rounded-xl p-4 shadow-card cursor-pointer transition-all ${
+            status === 'confirmed' ? 'border-emerald-400 ring-1 ring-emerald-400' : 'border-[#E8E2D5] hover:border-emerald-300'
           }`}
         >
-          <span className="text-[11px] font-semibold text-slate-500 block">Approved / Confirmed</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#667085] block">Approved / Confirmed</span>
           <span className="text-2xl font-black text-emerald-700 mt-1 block">{counts.confirmed}</span>
         </div>
         <div
           onClick={() => setStatus(status === 'rejected' ? '' : 'rejected')}
-          className={`bg-white border rounded-2xl p-4 shadow-sm cursor-pointer transition-all ${
-            status === 'rejected' ? 'border-rose-400 ring-1 ring-rose-400' : 'border-slate-200 hover:border-rose-300'
+          className={`bg-white border rounded-xl p-4 shadow-card cursor-pointer transition-all ${
+            status === 'rejected' ? 'border-rose-400 ring-1 ring-rose-400' : 'border-[#E8E2D5] hover:border-rose-300'
           }`}
         >
-          <span className="text-[11px] font-semibold text-slate-500 block">Rejected / Failed</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#667085] block">Rejected / Failed</span>
           <span className="text-2xl font-black text-rose-700 mt-1 block">{counts.rejected}</span>
         </div>
       </div>
+
+      {/* Prominent Newest Pending Request Callout */}
+      {newestPending && (
+        <div className="bg-[#FCF8EF] border-2 border-[#B88A2E] rounded-xl p-4 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <ProfileAvatar
+              src={newestPending.ownerId?.avatar}
+              name={
+                newestPending.ownerId
+                  ? `${newestPending.ownerId.firstName} ${newestPending.ownerId.lastName}`.trim()
+                  : 'Owner'
+              }
+              size="lg"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                  Newest Pending Request
+                </span>
+                <span className="font-mono text-xs font-extrabold text-[#8C671D]">
+                  {newestPending.paymentReference}
+                </span>
+              </div>
+              <p className="text-sm font-extrabold text-[#182230] m-0 mt-1 truncate">
+                {newestPending.organizationId?.name || 'Organization'} — {formatCurrencyINR(newestPending.amount)} ({newestPending.paymentMethod})
+              </p>
+              <p className="text-xs font-mono text-[#525252] m-0 mt-0.5">
+                UTR / Tx ID: <strong>{newestPending.transactionReference || 'N/A'}</strong> • {formatDateIST(newestPending.paymentDate, true)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <button
+              onClick={() => {
+                setSelectedReceipt(newestPending);
+                setReceiptModal(true);
+              }}
+              className="px-3 py-2 rounded-lg bg-white border border-[#DEC07A] text-[#182230] hover:bg-[#F5EBD3] text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Eye className="w-3.5 h-3.5" /> Inspect Proof &amp; UTR
+            </button>
+            <button
+              onClick={() => {
+                setActionPayment(newestPending);
+                setActionType('approve');
+              }}
+              className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <CheckCircle className="w-3.5 h-3.5" /> Approve
+            </button>
+            <button
+              onClick={() => {
+                setActionPayment(newestPending);
+                setActionType('reject');
+              }}
+              className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <XCircle className="w-3.5 h-3.5" /> Reject
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
@@ -352,88 +435,103 @@ export const ManualPaymentsList = () => {
         </div>
       </div>
 
-      {/* Payments Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700">
-            <thead className="bg-slate-900 text-slate-200 text-[11px] font-bold">
+      {/* Payments Table (Desktop/Tablet) + Mobile Cards */}
+      <div className="bg-white border border-[#E8E2D5] rounded-xl overflow-hidden shadow-card">
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left text-xs text-[#182230]">
+            <thead className="bg-[#0F172A] text-[#DEC07A] text-[11px] font-bold uppercase tracking-wider">
               <tr>
-                <th className="px-5 py-3.5">Owner &amp; Business</th>
-                <th className="px-4 py-3.5">Payment Ref &amp; UTR</th>
-                <th className="px-4 py-3.5">Plan &amp; Type</th>
-                <th className="px-4 py-3.5">Submitted Date (IST)</th>
-                <th className="px-4 py-3.5 text-center">Proof</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-4 py-3.5 text-right">Amount</th>
-                <th className="px-5 py-3.5 text-center">Actions</th>
+                <th className="px-4 py-3.5">Photo</th>
+                <th className="px-3 py-3.5">Owner Name</th>
+                <th className="px-3 py-3.5">Business Name</th>
+                <th className="px-3 py-3.5">Subscription Plan</th>
+                <th className="px-3 py-3.5 text-right">Amount</th>
+                <th className="px-3 py-3.5">Method</th>
+                <th className="px-3 py-3.5">UTR / Transaction ID</th>
+                <th className="px-3 py-3.5">Payment Date</th>
+                <th className="px-3 py-3.5 text-center">Screenshot</th>
+                <th className="px-3 py-3.5">Status</th>
+                <th className="px-4 py-3.5 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#F5EBD3]/60">
               {loading ? (
-                <tr><td colSpan={8} className="py-16 text-center"><Spin /></td></tr>
+                <tr><td colSpan={11} className="py-16 text-center"><Spin /></td></tr>
               ) : payments.length === 0 ? (
-                <tr><td colSpan={8} className="py-16 text-center text-slate-400 font-medium">No payment records found</td></tr>
+                <tr><td colSpan={11} className="py-16 text-center text-slate-400 font-medium">No payment records found</td></tr>
               ) : (
                 payments.map((p) => {
                   const ownerName = p.ownerId ? `${p.ownerId.firstName} ${p.ownerId.lastName}`.trim() : 'Owner';
                   const proofUrl = resolveAssetUrl(p.paymentProofUrl || p.receiptUrl);
+                  const isNewestPending = newestPending && newestPending._id === p._id;
                   return (
-                    <tr key={p._id} className="hover:bg-amber-50/40 transition-colors">
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <Avatar size={34} src={resolveAssetUrl(p.ownerId?.avatar)} className="bg-amber-100 text-amber-800 font-black">
-                            {ownerName.charAt(0).toUpperCase()}
-                          </Avatar>
-                          <div>
-                            <div
-                              onClick={() => navigate(`/superadmin/owners/${p.organizationId?._id || p.organizationId}`)}
-                              className="font-bold text-slate-900 hover:text-amber-700 cursor-pointer"
-                            >
-                              {ownerName}
-                            </div>
-                            <div className="text-[11px] text-slate-500">
-                              {p.organizationId?.name} • {p.ownerId?.email || p.organizationId?.email}
-                            </div>
-                          </div>
+                    <tr
+                      key={p._id}
+                      className={`transition-colors ${
+                        isNewestPending
+                          ? 'bg-amber-50/70 hover:bg-amber-50 border-l-4 border-l-[#B88A2E]'
+                          : 'hover:bg-[#FCF8EF]/70'
+                      }`}
+                    >
+                      <td className="px-4 py-3">
+                        <ProfileAvatar src={p.ownerId?.avatar} name={ownerName} size="sm" />
+                      </td>
+                      <td className="px-3 py-3">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/superadmin/owners/${p.organizationId?._id || p.organizationId}`)}
+                          className="font-bold text-[#182230] hover:text-[#8C671D] bg-transparent border-0 p-0 text-left cursor-pointer"
+                        >
+                          {ownerName}
+                        </button>
+                        {isNewestPending && (
+                          <span className="block mt-0.5 w-fit px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase">
+                            Newest
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-[#525252] font-medium max-w-[150px] truncate">
+                        {p.organizationId?.name || '—'}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="font-bold text-[#182230]">{p.subscriptionPlan}</div>
+                        <div className="text-[10px] text-[#667085] capitalize">
+                          {p.durationDays > 0 ? `${p.durationDays} days` : `${p.durationMonths || 1} mo`}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5">
-                        <div className="font-mono font-bold text-amber-900 text-[11px]">{p.paymentReference}</div>
-                        <div className="font-mono text-[11px] text-slate-600 mt-0.5">
-                          UTR: {p.transactionReference || 'N/A'} ({p.paymentMethod})
-                        </div>
+                      <td className="px-3 py-3 text-right font-black text-emerald-700 text-sm whitespace-nowrap">
+                        {formatCurrencyINR(p.amount)}
                       </td>
-                      <td className="px-4 py-3.5">
-                        <div className="font-bold text-slate-800">{p.subscriptionPlan}</div>
-                        <div className="text-[10px] text-slate-500 capitalize">
-                          {p.category?.replace('_', ' ')} •{' '}
-                          {p.durationDays > 0 ? `${p.durationDays} days` : `${p.durationMonths || 1} month(s)`}
-                        </div>
+                      <td className="px-3 py-3 font-semibold text-[#182230] whitespace-nowrap">
+                        {p.paymentMethod}
                       </td>
-                      <td className="px-4 py-3.5 text-[11px] text-slate-600 whitespace-nowrap">
+                      <td className="px-3 py-3">
+                        <div className="font-mono text-[11px] font-bold text-[#182230]">
+                          {p.transactionReference || 'N/A'}
+                        </div>
+                        <div className="font-mono text-[10px] text-[#8C671D]">{p.paymentReference}</div>
+                      </td>
+                      <td className="px-3 py-3 text-[11px] text-[#525252] whitespace-nowrap">
                         {formatDateIST(p.paymentDate, true)}
                       </td>
-                      <td className="px-4 py-3.5 text-center">
+                      <td className="px-3 py-3 text-center">
                         {proofUrl ? (
                           <button
                             onClick={() => { setSelectedReceipt(p); setReceiptModal(true); }}
                             className="px-2 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold inline-flex items-center gap-1"
                           >
-                            <ImageIcon className="w-3 h-3" /> Proof
+                            <ImageIcon className="w-3 h-3" /> View
                           </button>
                         ) : (
                           <span className="text-[11px] text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5"><StatusBadge status={p.status} /></td>
-                      <td className="px-4 py-3.5 text-right font-black text-emerald-700 text-sm">
-                        {formatCurrencyINR(p.amount)}
-                      </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-3 py-3"><StatusBadge status={p.status} /></td>
+                      <td className="px-4 py-3">
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => { setSelectedReceipt(p); setReceiptModal(true); }}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                            className="p-1.5 rounded-lg bg-white border border-[#E8E2D5] text-[#182230] hover:bg-[#FCF8EF]"
                             title="View Details"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -475,6 +573,67 @@ export const ManualPaymentsList = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Compact Cards */}
+        <div className="md:hidden divide-y divide-[#E8E2D5]">
+          {loading ? (
+            <div className="py-12 text-center"><Spin /></div>
+          ) : payments.length === 0 ? (
+            <div className="py-12 text-center text-xs text-slate-400">No payment records found</div>
+          ) : (
+            payments.map((p) => {
+              const ownerName = p.ownerId ? `${p.ownerId.firstName} ${p.ownerId.lastName}`.trim() : 'Owner';
+              const proofUrl = resolveAssetUrl(p.paymentProofUrl || p.receiptUrl);
+              return (
+                <div key={p._id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ProfileAvatar src={p.ownerId?.avatar} name={ownerName} size="sm" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#182230] m-0 truncate">{ownerName}</p>
+                        <p className="text-[11px] text-[#667085] m-0 truncate">{p.organizationId?.name}</p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-sm font-black text-emerald-700 m-0">{formatCurrencyINR(p.amount)}</p>
+                      <StatusBadge status={p.status} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#F8F8F6] p-2.5 rounded-lg border border-[#E8E2D5]">
+                    <div><span className="text-[#667085]">UTR:</span> <strong className="font-mono">{p.transactionReference || 'N/A'}</strong></div>
+                    <div><span className="text-[#667085]">Method:</span> <strong>{p.paymentMethod}</strong></div>
+                    <div><span className="text-[#667085]">Plan:</span> <strong>{p.subscriptionPlan}</strong></div>
+                    <div><span className="text-[#667085]">Date:</span> {formatDateIST(p.paymentDate)}</div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 flex-wrap">
+                    <button
+                      onClick={() => { setSelectedReceipt(p); setReceiptModal(true); }}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-[#E8E2D5] text-xs font-bold inline-flex items-center gap-1"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> {proofUrl ? 'Details & Proof' : 'Details'}
+                    </button>
+                    {p.status === 'pending' && (
+                      <>
+                        <button
+                          onClick={() => { setActionPayment(p); setActionType('approve'); }}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => { setActionPayment(p); setActionType('reject'); }}
+                          className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold"
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
 
         <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 font-medium">

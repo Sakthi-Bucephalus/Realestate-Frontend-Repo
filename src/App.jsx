@@ -77,6 +77,9 @@ import { RevenueAnalyticsPage } from './pages/superadmin/revenue/RevenueAnalytic
 import { ReportsPage as SuperAdminReportsPage } from './pages/superadmin/reports/ReportsPage';
 import { ActivityLogsPage } from './pages/superadmin/audit/ActivityLogsPage';
 import { SupportTicketsPage } from './pages/superadmin/tickets/SupportTicketsPage';
+import { UsersRolesPage } from './pages/superadmin/users/UsersRolesPage';
+import { TransactionsPage } from './pages/superadmin/transactions/TransactionsPage';
+import { SuperAdminProfilePage } from './pages/superadmin/profile/SuperAdminProfilePage';
 
 // Super Admin Route Guard
 const SuperAdminProtectedRoute = ({ children }) => {
@@ -554,6 +557,9 @@ export const App = () => {
         <Route path="reports" element={<SuperAdminReportsPage />} />
         <Route path="audit-logs" element={<ActivityLogsPage />} />
         <Route path="tickets" element={<SupportTicketsPage />} />
+        <Route path="users" element={<UsersRolesPage />} />
+        <Route path="transactions" element={<TransactionsPage />} />
+        <Route path="profile" element={<SuperAdminProfilePage />} />
       </Route>
 
       {/* Fallback 404 - Redirects to Landing Page */}

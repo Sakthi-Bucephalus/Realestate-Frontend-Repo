@@ -17,6 +17,9 @@ import {
   Layers,
 } from 'lucide-react';
 import { MetaOfficialIcon, FacebookOfficialIcon } from './BrandLogo';
+import { useAuth } from '../../../context/AuthContext';
+import { useSuperAdminAuth } from '../../../context/SuperAdminAuthContext';
+import { getGetStartedTarget } from '../../../utils/authNavigation';
 
 const HERO_TABS = [
   { id: 'overview', label: 'Operations Overview' },
@@ -27,6 +30,9 @@ const HERO_TABS = [
 
 export const HeroSection = () => {
   const [activeTab, setActiveTab] = useState('overview');
+  const { isAuthenticated } = useAuth();
+  const { isAuthenticated: isSuperAdminAuthenticated } = useSuperAdminAuth();
+  const getStartedTarget = getGetStartedTarget({ isAuthenticated, isSuperAdminAuthenticated });
 
   const scrollToProcess = (e) => {
     e.preventDefault();
@@ -81,7 +87,7 @@ export const HeroSection = () => {
             {/* Primary & Secondary CTAs */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <Link
-                to="/register"
+                to={getStartedTarget}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#D6B46A] hover:bg-[#C5A257] text-[#0F172A] font-extrabold text-sm shadow-[0_8px_24px_rgba(214,180,106,0.28)] transition-all"
               >
                 <span>Get Started</span>
